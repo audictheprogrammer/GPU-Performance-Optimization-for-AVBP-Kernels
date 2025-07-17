@@ -33,32 +33,31 @@ PROGRAM test
     END DO
 
   DO nb_test=1, NB_TEST_MAX
+
     CALL initialisation_test(nb_test)
-    t1     = zerod
-    t2     = zerod
-    t3     = zerod
-    t4     = zerod
-    t5     = zerod
-    t6     = zerod
-    t7     = zerod
-    t8     = zerod
-    t9     = zerod
-    t10    = zerod
-    tngrad = zerod
+    t1=zerod
+    t2=zerod
+    t3=zerod
+    t4=zerod
+    t5=zerod
+    t6=zerod
+    t7=zerod
+    t8=zerod
+    t9=zerod
+    t10=zerod
 
     DO nb_iter=1, ITER_MAX
       IF (nb_iter == 6) THEN
-        t1     = zerod
-        t2     = zerod
-        t3     = zerod
-        t4     = zerod
-        t5     = zerod
-        t6     = zerod
-        t7     = zerod
-        t8     = zerod
-        t9     = zerod
-        t10    = zerod
-        tngrad = zerod
+        t1    = zerod
+        t2    = zerod
+        t3    = zerod
+        t4    = zerod
+        t5    = zerod
+        t6    = zerod
+        t7    = zerod
+        t8    = zerod
+        t9    = zerod
+        t10   = zerod
       END IF
 
       CALL nvtxStartRange("Initialisation")
@@ -201,7 +200,7 @@ PROGRAM test
     WRITE (6, '(1A21, 1D)') "   for w_spec.     : ", (t4-t3) / (ITER_MAX - 5)
     WRITE (6, '(1A21, 1D)') "   for pressure    : ", (t6-t5) / (ITER_MAX - 5)
     WRITE (6, '(1A21, 1D)') "   for temperature : ", (t8-t7) / (ITER_MAX - 5)
-    WRITE (6, '(1A21, 1D)') "Total time ngrad   : ", tngrad / (ITER_MAX - 5)
+    WRITE (6, '(1A21, 1D)') "Total time ngrad   : ", (tngrad ) / (ITER_MAX - 5)
     WRITE (6, *) "Time cons_tens", (t10-t9) / (ITER_MAX - 5)
     WRITE (6, *) "Total time", (t10-t9 + t8-t7 + t6-t5 + t4-t3 + t2-t1) / (ITER_MAX - 5)
     WRITE (6, *) "    "

@@ -77,51 +77,57 @@ MODULE mod_ngrad
 
     t1 = MPI_WTIME
     scale1 = one / nvert
-    !$ACC PARALLEL LOOP COLLAPSE(2) GANG VECTOR PRESENT(array, array_c_nv, ielno, snc, grad_array_c, grad_array) PRIVATE(ipoint, sumx, sumy, sumz)
-    DO n=1, nglen
-      DO k=1, n_eq
-        
-        ! Gather
-        !$ACC LOOP SEQ
-        DO nv=1, nvert
-          ipoint = ielno(nv + (n-1) * nvert)
-          array_c_nv(k + (nv-1) * n_eq + (n-1) * n_eq * nvert) = array(k, ipoint)
-        END DO
 
-        ! Gradient
+    !$ACC PARALLEL LOOP GANG VECTOR PRESENT (array, array_c_nv, ielno, snc, grad_array_c, grad_array)
+    DO n=1, nglen
+      ! Gather
+      !$ACC LOOP SEQ PRIVATE(ipoint)
+      DO no=1, nvert
+        ipoint = ielno(no + (n-1) * nvert)
+
+        !$ACC LOOP SEQ
+        DO k=1, n_eq
+          array_c_nv(k + (no-1) * n_eq + (n-1) * n_eq * nvert) = array(k, ipoint)
+        END DO
+      END DO
+
+      ! Gradient
+      !$ACC LOOP SEQ PRIVATE(sumx, sumy, sumz)
+      DO k=1, n_eq
         sumx = zero
         sumy = zero
         sumz = zero
 
         !$ACC LOOP SEQ
         DO nv = 1, nvert
-          sumx = sumx - array_c_nv(k + (nv-1) * n_eq + (n-1) * n_eq * nvert) * snc(1, nv, n)
-          sumy = sumy - array_c_nv(k + (nv-1) * n_eq + (n-1) * n_eq * nvert) * snc(2, nv, n)
-          sumz = sumz - array_c_nv(k + (nv-1) * n_eq + (n-1) * n_eq * nvert) * snc(3, nv, n)
+          sumx = sumx - array_c_nv(k + (nv-1) * n_eq + (n-1) * n_eq * grid%nvert_max) * snc(1, nv, n)
+          sumy = sumy - array_c_nv(k + (nv-1) * n_eq + (n-1) * n_eq * grid%nvert_max) * snc(2, nv, n)
+          sumz = sumz - array_c_nv(k + (nv-1) * n_eq + (n-1) * n_eq * grid%nvert_max) * snc(3, nv, n)
         END DO
 
         grad_array_c(k + (1-1) * n_eq + (n-1) * n_eq * grid%ndim) = third * sumx
         grad_array_c(k + (2-1) * n_eq + (n-1) * n_eq * grid%ndim) = third * sumy
         grad_array_c(k + (3-1) * n_eq + (n-1) * n_eq * grid%ndim) = third * sumz
-
-        ! Scale
-        !$ACC LOOP SEQ
-        DO no=1, grid%ndim
-          grad_array_c(k + (no-1) * n_eq + (n-1) * n_eq * grid%ndim) = grad_array_c(k + (no-1) * n_eq + (n-1) * n_eq * grid%ndim) * scale1
-        END DO
-
-        ! Scatter
-        !$ACC LOOP SEQ PRIVATE(ipoint)
-        DO nv=1, nvert
-          ipoint = ielno(nv + (n-1) * nvert)
-          !$ACC LOOP SEQ
-          DO no=1, grid%ndim
-            !$ACC ATOMIC
-            grad_array(k + (no-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) = grad_array(k + (no-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) + grad_array_c(k + (no-1) * n_eq + (n-1) * n_eq * grid%ndim)
-          END DO
-        END DO
-        
       END DO
+
+      ! Scale
+      !$ACC LOOP SEQ
+      DO k=1, n_eq * grid%ndim
+        grad_array_c(k + (n-1) * n_eq * grid%ndim) = grad_array_c(k + (n-1) * n_eq * grid%ndim) * scale1
+      END DO
+
+      ! Scatter
+      !$ACC LOOP SEQ PRIVATE(ipoint)
+      DO no=1, nvert
+        ipoint = ielno(no + (n-1) * nvert)
+
+        !$ACC LOOP SEQ
+        DO k=1, n_eq * grid%ndim
+          !$ACC ATOMIC
+          grad_array(k + (ipoint - 1) * n_eq*grid%ndim) = grad_array(k + (ipoint - 1) * n_eq*grid%ndim) + grad_array_c(k + (n-1) * n_eq * grid%ndim)
+        END DO
+      END DO
+
     END DO
     !$ACC END PARALLEL
 

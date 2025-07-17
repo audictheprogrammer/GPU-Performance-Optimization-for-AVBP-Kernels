@@ -7,7 +7,6 @@ PROGRAM test
   USE mod_ngrad, ONLY: ngrad
   USE mod_save_values, ONLY: save_values
   USE MPI, ONLY : MPI_WTIME
-  USE NVTX
  
   IMPLICIT NONE
  
@@ -67,8 +66,6 @@ PROGRAM test
 
 
       CALL initialisation (grid)
-      CALL nvtxEndRange
-
       IF (nb_iter == 1) THEN
         !$ACC ENTER DATA COPYIN(grid%ielno, grid%bnd%snc, grid%data_n%w, grid%data_n%grad_w, grid%data_n%w_spec, grid%data_n%grad_w_spec)
         !$ACC ENTER DATA COPYIN(grid%data_n%pressure, grid%data_n%grad_pressure, grid%data_n%temperature, grid%data_n%grad_temperature, grid%data_n%volninv)
@@ -98,7 +95,6 @@ PROGRAM test
       END IF
 
       t1 = MPI_WTIME
-      CALL nvtxStartRange("Computation of ngrad")
       DO kgroup=1, grid%ngroup
         nvert = grid%nvert_max
         ng1   = grid%ngbegin(1, kgroup)
@@ -108,11 +104,9 @@ PROGRAM test
         CALL ngrad (grid, grid%neq, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(ng3), grid%data_n%w, grid%data_n%grad_w)
       END DO
 
-      CALL nvtxEndRange
       t2 = MPI_WTIME
       t2 = t2 + t2prec - t1prec
       t3 = MPI_WTIME
-      CALL nvtxStartRange("Computation of ngrad")
       
       DO kgroup=1, grid%ngroup
         nvert = grid%nvert_max
@@ -123,12 +117,10 @@ PROGRAM test
         CALL ngrad (grid, grid%neqs, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(ng3), grid%data_n%w_spec, grid%data_n%grad_w_spec)
       END DO
 
-      CALL nvtxEndRange
       t4 = MPI_WTIME
       t4 = t4 + t4prec - t3prec
       t5 = MPI_WTIME
-      
-      CALL nvtxStartRange("Computation of ngrad")
+
       DO kgroup=1, grid%ngroup
         nvert = grid%nvert_max
         ng1   = grid%ngbegin(1, kgroup)
@@ -137,13 +129,11 @@ PROGRAM test
         nglen = grid%nglength(kgroup)
         CALL ngrad (grid, 1, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(ng3), grid%data_n%pressure, grid%data_n%grad_pressure)
       END DO
-      
-      CALL nvtxEndRange
+
       t6 = MPI_WTIME
       t6 = t6 + t6prec - t5prec
       t7 = MPI_WTIME
-      
-      CALL nvtxStartRange("Computation of ngrad")
+
       DO kgroup=1, grid%ngroup
         nvert = grid%nvert_max
         ng1   = grid%ngbegin(1, kgroup)
@@ -152,10 +142,10 @@ PROGRAM test
         nglen = grid%nglength(kgroup)
         CALL ngrad (grid, 1, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(ng3), grid%data_n%temperature, grid%data_n%grad_temperature)
       END DO
-      
-      CALL nvtxEndRange
+
       t8 = MPI_WTIME
-      t8 = t8 + t8prec - t7prec
+      t8 = t8 + t8prec - t7prec   
+
 
       IF (DEBUG_MODE > 0) THEN
         !$ACC UPDATE SELF (grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
@@ -163,14 +153,12 @@ PROGRAM test
       END IF
 
       t9 = MPI_WTIME
-      CALL nvtxStartRange("Computation of cons_tens")
 
       CALL cons_tens (grid%nnode, grid%neq, grid%ndim, grid%data_n%volninv, grid%data_n%grad_w, grid%data_n%grad_w)
       CALL cons_tens (grid%nnode, 1, grid%ndim, grid%data_n%volninv, grid%data_n%grad_pressure, grid%data_n%grad_pressure)
       CALL cons_tens (grid%nnode, 1, grid%ndim, grid%data_n%volninv, grid%data_n%grad_temperature, grid%data_n%grad_temperature)
       CALL cons_tens (grid%nnode, grid%neqs, grid%ndim, grid%data_n%volninv, grid%data_n%grad_w_spec, grid%data_n%grad_w_spec)
 
-      CALL nvtxEndRange
       t10 = MPI_WTIME
       t10 = t10 + t10prec - t9prec 
     
@@ -204,7 +192,11 @@ PROGRAM test
         WRITE (6, *) "    "
       END IF
 
+    
+    
     END DO
+    
+    CALL finalisation (grid)
     
     WRITE (6, *) "    "
     WRITE (6, *) "    "
@@ -231,10 +223,9 @@ PROGRAM test
     WRITE (6, *) "============================================================="
     WRITE (6, *) "    "
     WRITE (6, *) "    "
-
     type_test="default"
     CALL save_values (type_test, 7, nb_test, t2-t1, t4-t3, t6-t5, t8-t7, tgath, tgrad, tscal, tscat, t10-t9)
-    CALL finalisation (grid)
+
   END DO
 
 END PROGRAM test

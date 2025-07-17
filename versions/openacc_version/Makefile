@@ -1,7 +1,7 @@
 INV=-byteswapio
 INFO=-Minfo=accel
 DEBUG=
-COMPILE=mpif90 -acc -lnvhpcwrapnvtx $(INFO) -O3 $(INV) $(DEBUG)
+COMPILE=mpif90 -acc $(INFO) -O3 $(INV) $(DEBUG)
 PREPROC=-cpp
 
 # LINK

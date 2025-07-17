@@ -2,7 +2,7 @@
 !     Copyright (c) CERFACS (all rights reserved)
 !     ===============================================================
 
-SUBROUTINE scatter (nel, nval, neq, ndim, nobj, iscatter, ielob, zel, z)
+SUBROUTINE scatter (nel, nval, neq, ndim, nobj, iscatter, ielob, zel, z, timer)
 !
 !***********************************************************************
 !
@@ -39,6 +39,7 @@ SUBROUTINE scatter (nel, nval, neq, ndim, nobj, iscatter, ielob, zel, z)
 !
   USE mod_param_defs
   USE mod_input_param_defs, ONLY: nw_scat,vl_scat
+  USE MPI, ONLY : MPI_WTIME
 
   IMPLICIT NONE
 
@@ -47,26 +48,27 @@ SUBROUTINE scatter (nel, nval, neq, ndim, nobj, iscatter, ielob, zel, z)
   INTEGER :: ielob(1:nobj, 1:nel)
   REAL(pr) :: z(1:neq*ndim, 1:nval)
   REAL(pr) :: zel(1:neq*ndim, 1:nel)
+  DOUBLE PRECISION :: timer
 
 ! LOCAL
   INTEGER :: n, k, no, nproduct
   INTEGER :: ipoint
+  DOUBLE PRECISION :: t1, t2
 
   nproduct = neq * ndim
 
-  !$ACC PARALLEL LOOP COLLAPSE(2) PRESENT (z, zel, ielob) PRIVATE(ipoint) NUM_WORKERS(nw_scat) VECTOR_LENGTH(vl_scat)
+  t1 = MPI_WTIME
+  !$ACC PARALLEL LOOP COLLAPSE(3) PRESENT (z, zel, ielob) PRIVATE(ipoint)
   DO n=1, nel
     DO no=1, nobj
-
-      ipoint = ielob(no, n)
-
-      !$ACC LOOP SEQ
       DO k=1, nproduct
         !$ACC ATOMIC
-        z(k, ipoint) = z(k, ipoint) + zel(k, n)
+        z(k, ielob(no, n)) = z(k, ielob(no, n)) + zel(k, n)
       END DO
-
     END DO
   END DO
+
+  t2 = MPI_WTIME
+  timer = timer + (t2-t1)
 
 END SUBROUTINE scatter

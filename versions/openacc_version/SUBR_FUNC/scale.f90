@@ -2,7 +2,7 @@
 !     Copyright (c) CERFACS (all rights reserved)
 !     ===============================================================
 
-SUBROUTINE scale (iparam, nlen, array1, const)
+SUBROUTINE scale (iparam, nlen, array1, const, timer)
 !
 !***********************************************************************
 !
@@ -35,6 +35,7 @@ SUBROUTINE scale (iparam, nlen, array1, const)
 !
   USE mod_param_defs
   USE mod_input_param_defs, ONLY: nw_scal, vl_scal
+  USE MPI, ONLY : MPI_WTIME
 
   IMPLICIT NONE
 
@@ -42,14 +43,20 @@ SUBROUTINE scale (iparam, nlen, array1, const)
   INTEGER :: iparam, nlen
   REAL(pr) :: const
   REAL(pr), DIMENSION(1:nlen) :: array1
+  DOUBLE PRECISION :: timer
 
 ! LOCAL
   INTEGER :: n
+  DOUBLE PRECISION :: t1, t2
 
-  !$ACC PARALLEL LOOP PRESENT(array1) NUM_WORKERS(nw_scal) VECTOR_LENGTH(vl_scal)
+  t1 = MPI_WTIME
+
+  !$ACC PARALLEL LOOP GANG VECTOR PRESENT(array1)
   DO n=1, nlen
     array1(n) = array1(n) * const
   END DO
 
+  t2 = MPI_WTIME
+  timer = timer + (t2-t1)
 
 END SUBROUTINE scale

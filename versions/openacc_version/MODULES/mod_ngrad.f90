@@ -48,7 +48,7 @@ MODULE mod_ngrad
 !!    @note  The local arrays 'array_c_nv' and 'grad_array_c' are allocated with a fixed size 'ncgroup'
 !!           (=maximum size of a group of cells). They are not reallocated if 'nglen' < 'ncgroup' (last group).
 !--------------------------------------------------------------------------------------------------
-  SUBROUTINE ngrad (grid, n_eq, nvert, nglen, ielno, snc, array, grad_array)
+  SUBROUTINE ngrad (grid, n_eq, nvert, nglen, ielno, snc, array, grad_array, gather_timer, grad_timer, scale_timer, scatter_timer)
 
 
     USE mod_grid, ONLY: grid_t
@@ -65,31 +65,32 @@ MODULE mod_ngrad
     REAL(pr), INTENT(IN) :: snc(1:nglen*grid%ndim*nvert)
     REAL(pr), INTENT(IN) :: array(1:grid%nnode*n_eq)
     REAL(pr), INTENT(OUT) :: grad_array(1:grid%nnode*n_eq*grid%ndim)
+    REAL(pr), INTENT(INOUT) :: gather_timer, grad_timer, scale_timer, scatter_timer
 
 !   LOCAL
     DOUBLE PRECISION :: t1, t2
     REAL(pr) :: scale1
-!COV: a mettre peut etre en dynamique. nglen est normalement pas grand (max=ncgroup) sauf si on met ncgroup a 10 000 000... Dummy vecteur ici
     REAL(pr), DIMENSION(1:nglen) :: volc
+
 !   Gather the array from the nodes to the cells
     t1 = MPI_WTIME
-    CALL gather_o (nglen, grid%nnode, n_eq, 1, nvert, 0, ielno, array, array_c_nv)
+    CALL gather_o (nglen, grid%nnode, n_eq, 1, nvert, 0, ielno, array, array_c_nv, gather_timer)
     t2 = MPI_WTIME
     tgath = tgath + t2 - t1
 
     t1 = MPI_WTIME
-    CALL grad (grid, nglen, n_eq, nvert, 0, array_c_nv, snc, volc, grad_array_c)
+    CALL grad (grid, nglen, n_eq, nvert, 0, array_c_nv, snc, volc, grad_array_c, grad_timer)
     t2 = MPI_WTIME
     tgrad = tgrad + t2 - t1
     
 !   Scatter cell gradients back to the nodes
     scale1 = one / nvert
     t1 = MPI_WTIME
-    CALL scale (0, nglen*n_eq * grid%ndim, grad_array_c, scale1)
+    CALL scale (0, nglen*n_eq*grid%ndim, grad_array_c, scale1, scale_timer)
     t2 = MPI_WTIME
     tscal = tscal + t2 - t1
     t1 = MPI_WTIME
-    CALL scatter (nglen, grid%nnode, n_eq, grid% ndim, nvert, 1, ielno, grad_array_c, grad_array)
+    CALL scatter (nglen, grid%nnode, n_eq, grid%ndim, nvert, 1, ielno, grad_array_c, grad_array, scatter_timer)
     t2 = MPI_WTIME
     tscat = tscat + t2 - t1
 

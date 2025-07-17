@@ -2,7 +2,7 @@
 !     Copyright (c) CERFACS (all rights reserved)
 !     ===============================================================
 
-SUBROUTINE grad (grid, nlcell, neq, nvert, ivol, zc, snc, volc, gradzc)
+SUBROUTINE grad (grid, nlcell, neq, nvert, ivol, zc, snc, volc, gradzc, timer)
 !
 !***********************************************************************
 !
@@ -35,6 +35,7 @@ SUBROUTINE grad (grid, nlcell, neq, nvert, ivol, zc, snc, volc, gradzc)
   USE mod_param_defs
   USE mod_grid, ONLY: grid_t
   USE mod_input_param_defs, ONLY: nw_grad, vl_grad
+  USE MPI, ONLY : MPI_WTIME
 
   IMPLICIT NONE
 
@@ -45,12 +46,15 @@ SUBROUTINE grad (grid, nlcell, neq, nvert, ivol, zc, snc, volc, gradzc)
   REAL(pr), DIMENSION(1:neq, 1:grid%ndim, 1:nlcell) :: gradzc
   REAL(pr), DIMENSION(1:grid%ndim, 1:nvert, 1:nlcell) :: snc
   REAL(pr), DIMENSION(1:nlcell) :: volc
+  DOUBLE PRECISION :: timer
 
 ! LOCAL
   INTEGER :: n, k, nv
   REAL(pr) :: sumx, sumy, sumz
   REAL(pr) :: volinv
+  DOUBLE PRECISION :: t1, t2
 
+  t1 = MPI_WTIME
   !$ACC PARALLEL LOOP COLLAPSE(2) PRESENT (snc, zc, gradzc) PRIVATE(sumx, sumy, sumz)
   DO n=1, nlcell
     DO k=1, neq
@@ -70,5 +74,7 @@ SUBROUTINE grad (grid, nlcell, neq, nvert, ivol, zc, snc, volc, gradzc)
     END DO
   END DO
 
+  t2 = MPI_WTIME
+  timer = timer + (t2-t1)
 
 END SUBROUTINE grad

@@ -33,7 +33,7 @@ mod_input_param_defs.o : MODULES/mod_input_param_defs.f90
 mod_param_defs.o : MODULES/mod_param_defs.f90
 	$(COMPILE) -c MODULES/mod_param_defs.f90
 
-mod_ngrad.o : MODULES/mod_ngrad.f90 gather_o.o grad.o scale.o scatter.o mod_input_param_defs.o
+mod_ngrad.o : MODULES/mod_ngrad.f90 mod_input_param_defs.o
 	$(COMPILE) -c MODULES/mod_ngrad.f90
 
 mod_dump.o : MODULES/mod_dump.f90
@@ -49,18 +49,6 @@ initialisation_test.o : SUBR_FUNC/initialisation_test.f90 mod_readers.o mod_para
 
 initialisation.o : SUBR_FUNC/initialisation.f90 mod_readers.o mod_ngrad.o mod_grid.o
 	$(COMPILE) -c SUBR_FUNC/initialisation.f90
-
-gather_o.o : SUBR_FUNC/gather_o.f90 mod_input_param_defs.o
-	$(COMPILE) -c SUBR_FUNC/gather_o.f90
-
-grad.o : SUBR_FUNC/grad.f90 mod_input_param_defs.o
-	$(COMPILE) -c SUBR_FUNC/grad.f90
-
-scale.o : SUBR_FUNC/scale.f90 mod_input_param_defs.o
-	$(COMPILE) -c SUBR_FUNC/scale.f90
-
-scatter.o : SUBR_FUNC/scatter.f90 mod_input_param_defs.o
-	$(COMPILE) -c SUBR_FUNC/scatter.f90
 
 wall_impermeable.o : SUBR_FUNC/wall_impermeable.f90
 	$(COMPILE) -c SUBR_FUNC/wall_impermeable.f90 

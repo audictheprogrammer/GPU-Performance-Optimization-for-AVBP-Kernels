@@ -39,7 +39,7 @@ SUBROUTINE cons_tens (nlen, neq, ndim, c, z1, z2)
   REAL(pr), DIMENSION(1:neq, 1:ndim, 1:nlen), INTENT (INOUT) :: z2
 
 ! LOCAL
-  INTEGER :: n,k
+  INTEGER :: n, k
 
   !$ACC PARALLEL LOOP COLLAPSE(2) PRESENT (z1, z2,c)
   DO n=1, nlen

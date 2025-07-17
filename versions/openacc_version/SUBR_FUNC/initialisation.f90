@@ -8,7 +8,7 @@ SUBROUTINE initialisation (grid)
 
   TYPE (grid_t), INTENT(INOUT) :: grid
 
-  grid = read_grid
+  grid = read_grid()
 
   CALL ngrad_initialize (MAX(grid%neq, grid%neqs), grid%ndim, grid%nvert_max, MAXVAL(grid%nglength))
 

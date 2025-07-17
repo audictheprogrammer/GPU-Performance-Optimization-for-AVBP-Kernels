@@ -48,11 +48,11 @@ MODULE mod_ngrad
 !!    @note  The local arrays 'array_c_nv' and 'grad_array_c' are allocated with a fixed size 'ncgroup'
 !!           (=maximum size of a group of cells). They are not reallocated if 'nglen' < 'ncgroup' (last group).
 !--------------------------------------------------------------------------------------------------
-  SUBROUTINE ngrad (grid, n_eq, nvert, nglen, ielno, snc, array, grad_array, gather_timer, grad_timer, scale_timer, scatter_timer)
+  SUBROUTINE ngrad (grid, n_eq, nvert, nglen, ielno, snc, array, grad_array)
 
 
     USE mod_grid, ONLY: grid_t
-    USE mod_input_param_defs, ONLY : tgath, tgrad, tscal, tscat
+    USE mod_input_param_defs, ONLY : tngrad, nw, vl
     USE MPI, ONLY : MPI_WTIME
 
     IMPLICIT NONE
@@ -61,38 +61,62 @@ MODULE mod_ngrad
     INTEGER, INTENT(IN) :: n_eq
     INTEGER, INTENT(IN) :: nvert
     INTEGER, INTENT(IN) :: nglen
-    INTEGER, INTENT(IN) :: ielno(1:nglen*nvert)
-    REAL(pr), INTENT(IN) :: snc(1:nglen*grid%ndim*nvert)
-    REAL(pr), INTENT(IN) :: array(1:grid%nnode*n_eq)
-    REAL(pr), INTENT(OUT) :: grad_array(1:grid%nnode*n_eq*grid%ndim)
-    REAL(pr), INTENT(INOUT) :: gather_timer, grad_timer, scale_timer, scatter_timer
+    INTEGER, INTENT(IN) :: ielno(1:nglen * nvert)
+    REAL(pr), INTENT(IN) :: snc(1:grid%ndim, 1:nvert, 1:nglen)
+    REAL(pr), INTENT(IN) :: array(1:n_eq, 1:grid%nnode)
+    REAL(pr), INTENT(OUT) :: grad_array(1:grid%nnode * n_eq * grid%ndim)
 
-!   LOCAL
+    ! LOCAL
     DOUBLE PRECISION :: t1, t2
     REAL(pr) :: scale1
     REAL(pr), DIMENSION(1:nglen) :: volc
-
-!   Gather the array from the nodes to the cells
-    t1 = MPI_WTIME
-    CALL gather_o (nglen, grid%nnode, n_eq, 1, nvert, 0, ielno, array, array_c_nv, gather_timer)
-    t2 = MPI_WTIME
-    tgath = tgath + t2 - t1
+    INTEGER :: n, no, k, nv
+    INTEGER :: ipoint
+    REAL(pr) :: sumx, sumy, sumz
+    REAL(pr) :: volinv
 
     t1 = MPI_WTIME
-    CALL grad (grid, nglen, n_eq, nvert, 0, array_c_nv, snc, volc, grad_array_c, grad_timer)
-    t2 = MPI_WTIME
-    tgrad = tgrad + t2 - t1
-    
-!   Scatter cell gradients back to the nodes
     scale1 = one / nvert
-    t1 = MPI_WTIME
-    CALL scale (0, nglen*n_eq*grid%ndim, grad_array_c, scale1, scale_timer)
+    !$ACC PARALLEL LOOP COLLAPSE(2) GANG VECTOR PRESENT(array, array_c_nv, ielno, snc, grad_array_c, grad_array) PRIVATE(ipoint, sumx, sumy, sumz)
+    DO n=1, nglen
+
+      DO k=1, n_eq
+        sumx = zero
+        sumy = zero
+        sumz = zero
+        
+        ! Gradient
+        !$ACC LOOP SEQ
+        DO nv=1, nvert
+          ipoint = ielno(nv + (n-1) * nvert)
+          sumx = sumx - array(k, ipoint) * snc(1, nv, n)
+          sumy = sumy - array(k, ipoint) * snc(2, nv, n)
+          sumz = sumz - array(k, ipoint) * snc(3, nv, n)
+        END DO
+
+        grad_array_c(k + (1-1) * n_eq + (n-1) * n_eq * grid%ndim) = third * sumx * scale1
+        grad_array_c(k + (2-1) * n_eq + (n-1) * n_eq * grid%ndim) = third * sumy * scale1
+        grad_array_c(k + (3-1) * n_eq + (n-1) * n_eq * grid%ndim) = third * sumz * scale1
+
+        ! Scatter
+        !$ACC LOOP SEQ
+        DO nv=1, nvert
+          ipoint = ielno(nv + (n-1) * nvert)
+          !$ACC ATOMIC
+          grad_array(k + (1-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) = grad_array(k + (1-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) + grad_array_c(k + (1-1) * n_eq + (n-1) * n_eq * grid%ndim)
+          !$ACC ATOMIC
+          grad_array(k + (2-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) = grad_array(k + (2-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) + grad_array_c(k + (2-1) * n_eq + (n-1) * n_eq * grid%ndim)
+          !$ACC ATOMIC
+          grad_array(k + (3-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) = grad_array(k + (3-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) + grad_array_c(k + (3-1) * n_eq + (n-1) * n_eq * grid%ndim)
+        END DO
+        
+      END DO
+    END DO
+    !$ACC END PARALLEL
+
     t2 = MPI_WTIME
-    tscal = tscal + t2 - t1
-    t1 = MPI_WTIME
-    CALL scatter (nglen, grid%nnode, n_eq, grid%ndim, nvert, 1, ielno, grad_array_c, grad_array, scatter_timer)
-    t2 = MPI_WTIME
-    tscat = tscat + t2 - t1
+    tngrad = tngrad + t2 - t1
+
 
   END SUBROUTINE ngrad
 
@@ -115,7 +139,6 @@ MODULE mod_ngrad
 !    CALL alloc (grid%list_array, array_c_nv, "array_c_nv"//sep//routine, nalloc, grid%nvert_max, ncgroup)
 !    CALL alloc (grid%list_array, grad_array_c, "grad_array_c"//sep//routine, nalloc, ndim, ncgroup)
     !$ACC ENTER DATA CREATE (array_c_nv, grad_array_c)
-
 
   END SUBROUTINE ngrad_alloc
 

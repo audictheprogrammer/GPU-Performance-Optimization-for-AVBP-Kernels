@@ -69,7 +69,6 @@ MODULE mod_ngrad
 !   LOCAL
     DOUBLE PRECISION :: t1, t2
     REAL(pr) :: scale1
-!COV: a mettre peut etre en dynamique. nglen est normalement pas grand (max=ncgroup) sauf si on met ncgroup a 10 000 000... Dummy vecteur ici
     REAL(pr), DIMENSION(1:nglen) :: volc
 !   Gather the array from the nodes to the cells
     t1 = MPI_WTIME

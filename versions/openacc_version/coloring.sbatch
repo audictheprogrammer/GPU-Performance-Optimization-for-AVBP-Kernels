@@ -1,8 +1,9 @@
 #!/bin/bash
-#SBATCH --job-name=gradient_gpu_job2
+#SBATCH --job-name=NSYS_EXE_NV
 #SBATCH --output=output_%j.txt
 #SBATCH --error=error_%j.txt
 #SBATCH --partition=rome
+#SBATCH --gres=gpu:01
 #SBATCH --time=16:00:00
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
@@ -22,4 +23,4 @@ make
 echo "Compilation finished at $(date)"
 
 # Run executable
-./exe_NV > log_job2.txt
+nsys -o profile ./exe_NV > profile.txt

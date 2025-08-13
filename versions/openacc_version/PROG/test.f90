@@ -9,7 +9,7 @@ PROGRAM test
   USE MPI, ONLY : MPI_WTIME
   USE NVTX
   USE mod_dump
-  USE mod_compute_cell_cells
+  USE mod_coloring
 
   IMPLICIT NONE
  
@@ -23,11 +23,12 @@ PROGRAM test
   CHARACTER (len = 256) :: type_test
 
   ! For cell-coloring variables.
-  INTEGER(KIND=4), ALLOCATABLE :: cell_cells(:), cell_color(:), offset(:)
+  INTEGER(KIND=4), ALLOCATABLE :: cell_neighbors(:), cell_color(:), colored_cells(:), cell_neighbors_offset(:), colored_cells_offset(:)
   INTEGER, ALLOCATABLE :: dims_read(:)
-  INTEGER :: ndim, nb_color, nb_cell 
+  INTEGER :: ndim, nb_color, nb_cell, k
   LOGICAL, PARAMETER :: COMPUTE_CELLCELLS = .TRUE.
   LOGICAL, PARAMETER :: COMPUTE_COLORING = .TRUE.
+  INTEGER :: mean
 
   ! User input.
     DO i = 1, COMMAND_ARGUMENT_COUNT()
@@ -75,11 +76,65 @@ PROGRAM test
       END IF
 
       CALL initialisation (grid)
-      CALL nvtxEndRange
 
       IF (nb_iter == 1) THEN
         !$ACC ENTER DATA COPYIN(grid%ielno, grid%bnd%snc, grid%data_n%w, grid%data_n%grad_w, grid%data_n%w_spec, grid%data_n%grad_w_spec)
         !$ACC ENTER DATA COPYIN(grid%data_n%pressure, grid%data_n%grad_pressure, grid%data_n%temperature, grid%data_n%grad_temperature, grid%data_n%volninv)
+
+        WRITE(*,*) "========== Program started =========="
+        t1 = MPI_WTIME
+        
+        ! Compute or read the cell_neighbors array.
+        IF (COMPUTE_CELLCELLS == .TRUE.) THEN
+          CALL nvtxStartRange("Computation of cell_neighbors")
+          CALL compute_cell_neighbors(grid, cell_neighbors, cell_neighbors_offset, nb_cell)
+          CALL nvtxEndRange
+        ELSE
+          CALL read_int_array(cell_neighbors, dims_read, ndim, "cell_neighbors")
+          CALL read_int_array(cell_neighbors_offset, dims_read, ndim, "cell_neighbors_offset")
+        END IF
+
+        t2 = MPI_WTIME
+        WRITE(*,*) "-> cell_neighbors size : ", SIZE(cell_neighbors)
+        WRITE(*,*) "-> cell_neighbors_offset size : ", SIZE(cell_neighbors_offset)
+        WRITE(*,'(A,F10.4,A)') "<<< [compute_cell_neighbors] (elapsed: ", t2 - t1, " s)"
+        WRITE(*,*)
+
+        t1 = MPI_WTIME
+
+        IF (COMPUTE_COLORING == .TRUE.) THEN
+          ALLOCATE(cell_color(grid%ncell))
+          CALL nvtxStartRange("Computation of coloring")
+          CALL coloring(grid, cell_neighbors, cell_neighbors_offset, nb_cell, nb_color, cell_color, colored_cells, colored_cells_offset)
+          CALL nvtxEndRange
+        ELSE
+          CALL read_int_array(cell_color, dims_read, ndim, "cell_color")
+          CALL read_int_array(colored_cells, dims_read, ndim, "colored_cells")
+          CALL read_int_array(colored_cells_offset, dims_read, ndim, "colored_cells_offset")
+          nb_color = SIZE(colored_cells_offset) - 1
+        END IF
+
+        t2 = MPI_WTIME
+
+        ! Compute some statistics about colored cells.
+          mean = 0
+        DO i = 1, nb_color
+          mean = mean + colored_cells_offset(i+1) - colored_cells_offset(i)
+          WRITE (*, '("<<< Color ", I2, ": ", I8)') i,  colored_cells_offset(i+1) - colored_cells_offset(i)
+        END DO
+        mean = mean / nb_color
+        WRITE(*,'("-> Number of colors:", I0)') nb_color
+        WRITE(*,'("-> Average number of colored cells per color: ", I0)') mean
+
+        ! DEALLOCATE(cell_neighbors, cell_neighbors_offset)
+        ! DEALLOCATE(cell_color, colored_cells, colored_cells_offset)
+
+
+        WRITE(*,'(A,F10.4,A)') "<<< [coloring] (elapsed: ", t2 - t1, " s)"
+        WRITE(*,*)
+        ! WRITE(*,*) "========== Program finished =========="
+        ! RETURN
+
       ELSE 
         ! Since the initialisation is made on the CPU, we need to update the GPU before each iter.
         !$ACC UPDATE DEVICE(grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
@@ -105,55 +160,26 @@ PROGRAM test
         CALL check_file_for_after(debug_mode)
       END IF
 
-      WRITE(*,*) "========== Program started =========="
-      t1 = MPI_WTIME
-      
-      ! Compute or read the cell_cells array.
-      IF (COMPUTE_CELLCELLS == .TRUE.) THEN
-        CALL compute_cell_cells(grid, cell_cells, offset, nb_cell)
-      ELSE
-        CALL read_int_array(cell_cells, dims_read, ndim, "cell_cells")
-        CALL read_int_array(offset, dims_read, ndim, "offset_cellcells")
-      END IF
-      ! WRITE (*,*) "cell_cells:"
-      ! WRITE (*,*) cell_cells
-      ! WRITE (*,*) "offset:"
-      ! WRITE (*,*) offset
-
-      t2 = MPI_WTIME
-      WRITE(*,'(A,F10.4,A)') "<<< [compute_cell_cells] (elapsed: ", t2 - t1, " s)"
-      WRITE(*,*)
-
-      t1 = MPI_WTIME
-
-      IF (COMPUTE_COLORING == .TRUE.) THEN
-        ALLOCATE(cell_color(grid%ncell))
-        CALL coloring(grid, cell_cells, offset, nb_cell, nb_color, cell_color)
-      ELSE
-        CALL read_int_array(cell_color, dims_read, ndim, "cell_color")
-      END IF
-      ! WRITE (*,*) "cell_color:"
-      ! WRITE (*,*) cell_color
-
-      t2 = MPI_WTIME
-      WRITE(*,'(A,F10.4,A)') "<<< [coloring] (elapsed: ", t2 - t1, " s)"
-      WRITE(*,*)
-
-      DEALLOCATE(cell_color)
-      WRITE(*,*) "========== Program finished =========="
-      RETURN
-
-
       t1 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad")
-      DO kgroup=1, grid%ngroup
+      CALL color_permutation(grid%ielno)
+      DO k=1, nb_color
         nvert = grid%nvert_max
-        ng1   = grid%ngbegin(1, kgroup)
-        ng2   = grid%ngbegin(2, kgroup)
-        ng3   = grid%ngbegin(3, kgroup)
-        nglen = grid%nglength(kgroup)
-        CALL ngrad (grid, grid%neq, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(ng3), grid%data_n%w, grid%data_n%grad_w)
+        ng1   = grid%ngbegin(1, k)
+        ng2   = grid%ngbegin(2, k)
+        ng3   = grid%ngbegin(3, k)
+        nglen = grid%nglength(k)
+        CALL ngrad (grid, grid%neq, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(1), grid%data_n%w, grid%data_n%grad_w)
       END DO
+
+      ! DO kgroup=1, grid%ngroup
+      !   nvert = grid%nvert_max
+      !   ng1   = grid%ngbegin(1, kgroup)
+      !   ng2   = grid%ngbegin(2, kgroup)
+      !   ng3   = grid%ngbegin(3, kgroup)
+      !   nglen = grid%nglength(kgroup)
+      !   CALL ngrad (grid, grid%neq, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(1), grid%data_n%w, grid%data_n%grad_w)
+      ! END DO
 
       CALL nvtxEndRange
       t2 = MPI_WTIME
@@ -252,6 +278,8 @@ PROGRAM test
       END IF
 
     END DO
+
+    ! DEALLOCATE(cell_color)
     
     WRITE (6, *) "    "
     WRITE (6, *) "    "
@@ -282,6 +310,7 @@ PROGRAM test
     type_test="default"
     CALL save_values (type_test, 7, nb_test, t2-t1, t4-t3, t6-t5, t8-t7, tgath, tgrad, tscal, tscat, t10-t9)
     CALL finalisation (grid)
+
   END DO
 
 

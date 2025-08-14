@@ -361,4 +361,81 @@ CONTAINS
     CALL dump_int_array(1, dims1D, colored_cells_offset, 'colored_cells_offset')
   END SUBROUTINE coloring
 
+
+  SUBROUTINE color_permutation(cell_color, colored_cells, colored_cells_offset, array, step)
+  !
+  !***********************************************************************
+  !
+  !     Purpose:  Given a huge amount of cells, apply a graph coloring method
+  !               in order to have cells with a certain color. It allows the
+  !               GPU version of `ngrad' to perform better.
+  !
+  !     Params :  
+  !
+  !     Input:    `N': corresponds to the number of cells, i.e. grid%ncell.
+  !               `map': corresponds to the map: cell/nodes, i.e. grid%ielno.
+  !               `cell_neighbors': corresponds to the map: cell/cells.
+  !               `cell_neighbors_offset(1:N+1)': contains the index information.
+  !               `nb_cell': corresponds to the size of the cell_neighbors.
+  !   
+  !     Output:   `nb_color': The total number of colors.
+  !               `cell_color(1:N)': An array corresponding to the map: cell/color.
+  !               `color_cell(1:N)': An array corresponding to the map: color/cell.
+  !               `colored_cells_offset(1:N+1)': contains the index information.
+  !
+  !     Local:    `used_color(1:N)': An array that is local to a color. Given cell_i,
+  !               contains the colors.
+  !               `nb_cc': current number of colored cells.
+  !
+  !     Notes:    To access the neighbors of cell_i:
+  !               [cell_neighbors(cell_neighbors_offset(i)+1), cell_neighbors(cell_neighbors_offset(i+1))]
+  !               To access the cells of color_k:
+  !               [color_cell(colored_cells_offset(k)+1), cell_neighbors(colored_cells_offset(k+1))]
+  !
+  !     Authors:  Audic XU
+  !
+  !     Checked:
+  !
+  !     Last modified: 13/08/2025
+  !
+  !***********************************************************************
+  !  
+    ! In/out variables.
+    INTEGER(KIND=4), ALLOCATABLE, INTENT(IN) :: cell_color(:), colored_cells(:), colored_cells_offset(:)
+    INTEGER, INTENT(INOUT) :: array(:)
+    INTEGER, INTENT(IN) :: step
+    ! Local variables.
+    INTEGER(KIND=4), ALLOCATABLE :: tmp(:)
+    INTEGER :: N, i, j, k, l, index1, index2, cell1, cell2
+
+    ! Initialisation.
+    N = SIZE(colored_cells_offset) - 1
+    ALLOCATE(tmp(SIZE(array)))
+    tmp = array
+
+    DO i = 1, N
+      ! Processing color_i.
+      DO j = 1, colored_cells_offset(i+1) - colored_cells_offset(i)
+        ! Permuting all the cells of color_i.
+
+        ! Find index before/after permutation: index1, index2.
+        index1 = colored_cells_offset(i) + j
+        index2 = colored_cells(index1)
+        WRITE (*, '(A, I2)')"index1:", index1
+        WRITE (*, '(A, I2)')"index2:", index2
+        WRITE(*,*)
+
+
+        IF (index1 /= index2) THEN
+          DO k = 1, step
+            array((index1-1) * step + k) = tmp((index2-1) * step + k)
+          END DO
+
+        END IF
+      END DO
+    END DO
+
+  END SUBROUTINE color_permutation
+
+
 END MODULE mod_coloring

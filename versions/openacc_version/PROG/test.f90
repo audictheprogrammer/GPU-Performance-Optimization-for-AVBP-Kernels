@@ -26,9 +26,10 @@ PROGRAM test
   INTEGER(KIND=4), ALLOCATABLE :: cell_neighbors(:), cell_color(:), colored_cells(:), cell_neighbors_offset(:), colored_cells_offset(:)
   INTEGER, ALLOCATABLE :: dims_read(:)
   INTEGER :: ndim, nb_color, nb_cell, k
-  LOGICAL, PARAMETER :: COMPUTE_CELLCELLS = .TRUE.
-  LOGICAL, PARAMETER :: COMPUTE_COLORING = .TRUE.
+  LOGICAL, PARAMETER :: COMPUTE_CELLCELLS = .FALSE.
+  LOGICAL, PARAMETER :: COMPUTE_COLORING = .FALSE.
   INTEGER :: mean
+  INTEGER :: array(1:12*3)
 
   ! User input.
     DO i = 1, COMMAND_ARGUMENT_COUNT()
@@ -81,7 +82,7 @@ PROGRAM test
         !$ACC ENTER DATA COPYIN(grid%ielno, grid%bnd%snc, grid%data_n%w, grid%data_n%grad_w, grid%data_n%w_spec, grid%data_n%grad_w_spec)
         !$ACC ENTER DATA COPYIN(grid%data_n%pressure, grid%data_n%grad_pressure, grid%data_n%temperature, grid%data_n%grad_temperature, grid%data_n%volninv)
 
-        WRITE(*,*) "========== Program started =========="
+        ! WRITE(*,*) "========== Program started =========="
         t1 = MPI_WTIME
         
         ! Compute or read the cell_neighbors array.
@@ -90,8 +91,10 @@ PROGRAM test
           CALL compute_cell_neighbors(grid, cell_neighbors, cell_neighbors_offset, nb_cell)
           CALL nvtxEndRange
         ELSE
-          CALL read_int_array(cell_neighbors, dims_read, ndim, "cell_neighbors")
-          CALL read_int_array(cell_neighbors_offset, dims_read, ndim, "cell_neighbors_offset")
+          ! CALL read_int_array(cell_neighbors, dims_read, ndim, "cell_neighbors")
+          ! CALL read_int_array(cell_neighbors_offset, dims_read, ndim, "cell_neighbors_offset")
+          CALL read_int_array(cell_neighbors, dims_read, ndim, "cell_neighbors12")
+          CALL read_int_array(cell_neighbors_offset, dims_read, ndim, "cell_neighbors_offset12")
         END IF
 
         t2 = MPI_WTIME
@@ -108,9 +111,13 @@ PROGRAM test
           CALL coloring(grid, cell_neighbors, cell_neighbors_offset, nb_cell, nb_color, cell_color, colored_cells, colored_cells_offset)
           CALL nvtxEndRange
         ELSE
-          CALL read_int_array(cell_color, dims_read, ndim, "cell_color")
-          CALL read_int_array(colored_cells, dims_read, ndim, "colored_cells")
-          CALL read_int_array(colored_cells_offset, dims_read, ndim, "colored_cells_offset")
+          ! CALL read_int_array(cell_color, dims_read, ndim, "cell_color")
+          ! CALL read_int_array(colored_cells, dims_read, ndim, "colored_cells")
+          ! CALL read_int_array(colored_cells_offset, dims_read, ndim, "colored_cells_offset")
+          CALL read_int_array(cell_color, dims_read, ndim, "cell_color12")
+          CALL read_int_array(colored_cells, dims_read, ndim, "colored_cells12")
+          CALL read_int_array(colored_cells_offset, dims_read, ndim, "colored_cells_offset12")
+
           nb_color = SIZE(colored_cells_offset) - 1
         END IF
 
@@ -162,7 +169,43 @@ PROGRAM test
 
       t1 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad")
-      CALL color_permutation(grid%ielno)
+
+        WRITE(*,*) "========== Program started =========="
+
+        DO i = 1, 12
+          array(3*i - 2) = i
+          array(3*i - 1) = i
+          array(3*i - 0) = i
+        END DO
+
+
+
+        WRITE(*,*) "cell_color:"
+        WRITE(*,'(*(I5))') cell_color   ! I5 = integer width, adjust if needed
+
+        WRITE(*,*) "colored_cells:"
+        WRITE(*,'(*(I5))') colored_cells
+
+        WRITE(*,*) "colored_cells_offset:"
+        WRITE(*,'(*(I5))') colored_cells_offset
+
+        WRITE(*,*) "array before permutation:"
+        WRITE(*,'(*(I5))') array
+
+        CALL color_permutation(cell_color, colored_cells, colored_cells_offset, array, 3)
+
+        WRITE(*,*) "array after permutation:"
+        WRITE(*,'(*(I5))') array
+
+        WRITE(*,*) "========== Program finished =========="
+        RETURN
+
+
+
+
+
+
+
       DO k=1, nb_color
         nvert = grid%nvert_max
         ng1   = grid%ngbegin(1, k)

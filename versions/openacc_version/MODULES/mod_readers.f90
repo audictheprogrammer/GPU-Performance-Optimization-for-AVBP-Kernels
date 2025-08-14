@@ -193,7 +193,9 @@ SUBROUTINE read_file_txt_2D_INT(data, file_path, debug_mode)
     IF (data(i, j) /= expected_value) THEN
       error_count = error_count + 1
       IF (debug_mode >= 2) THEN
+        PRINT '(A, A)', "Error in read_file_txt_2D_INT, filename:", file_path
         PRINT '(A, I12, A, I12)', "Read value =", data(i, j), ", Expected value =", expected_value
+        RETURN
       END IF
     END IF
     READ (unit_id, iostat=io_status, *) i, j, expected_value
@@ -218,7 +220,9 @@ END SUBROUTINE read_file_txt_2D_INT
       IF (absolute_err > eps) THEN
         error_count = error_count + 1
         IF (debug_mode == 2) THEN
+          PRINT '(A, A)', "Error in read_file_txt_2D_REAL, filename:", file_path
           PRINT '(A, ES12.4, A, ES12.4)', "Read value =", data(i, j), ", Expected value =", expected_value
+          RETURN
         END IF
       END IF
       READ (uniti, iostat=error_code, *) i, j, expected_value
@@ -243,7 +247,9 @@ END SUBROUTINE read_file_txt_2D_INT
       IF (absolute_err > eps) THEN
         error_count = error_count + 1
         IF (debug_mode == 2) THEN
+          PRINT '(A, A)', "Error in read_file_txt_3D_REAL, filename:", file_path
           PRINT '(A, ES12.4, A, ES12.4)', "Read value =", data(i, j, k), ", Expected value =", expected_value
+          RETURN
         END IF
       END IF
       READ (uniti, iostat=error_code, *) i, j, k, expected_value
@@ -389,7 +395,10 @@ END SUBROUTINE read_file_txt_2D_INT
             ! PRINT '(A, I, A, ES12.4)', 'Error count :', error_count, ', Absolute error:', relative_err
           END IF
           IF (debug_mode == 2) THEN
+            PRINT '(A, A)', 'Filename: ', filepath1
             PRINT '(A, ES12.4, A, ES12.4)', 'Computed value :', data2(x, y), ', Expected value :', data1(x, y)
+            PRINT '(A, I0, A, I0, A)', 'Index (', x, ", ", y, ")"
+            RETURN
           END IF
         END IF
 
@@ -470,7 +479,10 @@ END SUBROUTINE read_file_txt_2D_INT
               ! PRINT '(A, I, A, ES12.4)', 'Error count :', error_count, ', Relative error:', relative_err
             END IF
             IF (debug_mode == 2) THEN
+              PRINT '(A, A)', 'Filename: ', filepath1
               PRINT '(A, ES12.4, A, ES12.4)', 'Computed value :', data2(x, y, z), ', Expected value :', data1(x, y, z)
+              PRINT '(A, I0, A, I0, A, I0 A)', 'Index (', x, ", ", y, ",", z, ")"
+              RETURN
             END IF
           END IF
 

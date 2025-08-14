@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=NSYS_EXE_NV
+#SBATCH --job-name=COLORING_REVERSE_GPU
 #SBATCH --output=output_%j.txt
 #SBATCH --error=error_%j.txt
 #SBATCH --partition=rome
@@ -23,4 +23,4 @@ make
 echo "Compilation finished at $(date)"
 
 # Run executable
-nsys -o profile ./exe_NV > profile.txt
+./exe_NV > log_coloring_reverse_GPU.txt

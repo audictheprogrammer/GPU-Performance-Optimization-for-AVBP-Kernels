@@ -63,16 +63,18 @@ CONTAINS
     nb_cell = 0
     max_neighbor = 0
 
-    ALLOCATE(cell_neighbors2D(N, 150)) !140 is the maximum number of neighbors of a cell.
+    ALLOCATE(cell_neighbors2D(N, 114)) !113 is the maximum number of neighbors of a cell.
     cell_neighbors2D(:, :) = 0
 
     WRITE(*,*) ">>> [compute_cell_neighbors2D]"
-    WRITE(*,'(A,I10)') "  -> Number of cells              : ", grid%ncell
-    WRITE(*,'(A,I10)') "  -> Allocated cell_neighbors size: ", SIZE(cell_neighbors2D)
+    WRITE(*,'(A,I10)') "-> Number of cells              : ", grid%ncell
+    WRITE(*,'(A,I10)') "-> Allocated cell_neighbors size: ", SIZE(cell_neighbors2D)
 
 
+    !$ACC PARALLEL LOOP GANG VECTOR COPY(cell_neighbors2D(:, :), map(:))
     DO i = 1, N
       count_neighbor = 0
+      !$ACC LOOP SEQ
       DO j = 1, N
           IF (j == i) THEN
             CYCLE
@@ -100,8 +102,6 @@ CONTAINS
       END DO
     END DO
 
-    WRITE(*,*) ">>> [compute_cell_neighbors2D: From 2D to 1D]"
-
     ! Constructing offset.
     ALLOCATE(offset(N + 1))
     offset(1) = 0
@@ -122,17 +122,17 @@ CONTAINS
     DEALLOCATE(cell_neighbors2D)
     nb_cell = offset(N+1)
 
-    WRITE(*,'(A)') "  -> Writing binary file 1..."
+    WRITE(*,'(A)') "-> Writing binary file 1..."
     dims1D(1) =  offset(N+1)
-    CALL dump_int_array(1, dims1D, cell_neighbors1D, 'cell_neighbors_reverse_gpu')
+    CALL dump_int_array(1, dims1D, cell_neighbors1D, 'cell_neighbors_reverse_gpu_113')
 
-    WRITE(*,'(A)') "  -> Writing binary file 2..."
+    WRITE(*,'(A)') "-> Writing binary file 2..."
     dims1D(1) =  N+1
-    CALL dump_int_array(1, dims1D, offset, 'cell_neighbors_reverse_gpu')
+    CALL dump_int_array(1, dims1D, offset, 'cell_neighbors_reverse_gpu_113')
 
-    WRITE(*,'(A,I10)') "  -> Allocated offset size     : ", SIZE(offset)
-    WRITE(*,'(A,I10)') "  -> Reallocated cell_neighbors size : ", SIZE(cell_neighbors1D)
-    ! WRITE(*,'(A,I10)') "  -> Max neighbors per cell : ", max_neighbor
+    WRITE(*,'(A,I10)') "-> Allocated offset size     : ", SIZE(offset)
+    WRITE(*,'(A,I10)') "-> Reallocated cell_neighbors size : ", SIZE(cell_neighbors1D)
+    ! WRITE(*,'(A,I10)') "-> Max neighbors per cell : ", max_neighbor
 
   END SUBROUTINE compute_cell_neighbors
 
@@ -352,11 +352,11 @@ CONTAINS
 
     WRITE(*,'(A)') "  -> Writing binary file..."
     dims1D(1) =  N
-    CALL dump_int_array(1, dims1D, cell_color, 'cell_color_reverse_gpu')
+    CALL dump_int_array(1, dims1D, cell_color, 'cell_color_reverse_gpu_113')
     dims1D(1) =  N
-    CALL dump_int_array(1, dims1D, colored_cells, 'colored_cells_reverse_gpu')
+    CALL dump_int_array(1, dims1D, colored_cells, 'colored_cells_reverse_gpu_113')
     dims1D(1) =  nb_color+1
-    CALL dump_int_array(1, dims1D, colored_cells_offset, 'colored_cells_offset_reverse_gpu')
+    CALL dump_int_array(1, dims1D, colored_cells_offset, 'colored_cells_offset_reverse_gpu_113')
   END SUBROUTINE coloring
 
 

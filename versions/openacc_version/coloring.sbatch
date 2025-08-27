@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=COLORING_REVERSE_GPU
+#SBATCH --job-name=COLORING_NCU_REPEAT10
 #SBATCH --output=output_%j.txt
 #SBATCH --error=error_%j.txt
 #SBATCH --partition=rome
@@ -23,4 +23,4 @@ make
 echo "Compilation finished at $(date)"
 
 # Run executable
-./exe_NV > log_coloring_reverse_GPU.txt
+ncu -o ncu_coloring_ngrad_repeat10 ./exe_NV > ncu_coloring_ngrad_repeat10.txt

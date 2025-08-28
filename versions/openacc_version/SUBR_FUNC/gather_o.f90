@@ -47,9 +47,14 @@ SUBROUTINE gather_o (nel, nval, neq, ndim, nobj, igather, ielob, z, zobj)
   REAL(pr) :: z(1:neq*ndim, 1:nval)
   REAL(pr) :: zobj(1:neq*ndim, 1:nobj, 1:nel)
 
-! LOCAL
+  ! LOCAL
   INTEGER :: n, no, k, nproduct
   INTEGER :: ipoint
+
+  ! WRITE (*, *) "nobj:", nobj
+  ! WRITE (*, *) "neq:", neq
+  ! WRITE (*, *) "ndim:", ndim
+  ! WRITE (*, *) "nel:", nel
 
   nproduct = neq * ndim
 

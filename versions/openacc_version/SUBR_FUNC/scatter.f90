@@ -38,7 +38,7 @@ SUBROUTINE scatter (nel, nval, neq, ndim, nobj, iscatter, ielob, zel, z)
 !***********************************************************************
 !
   USE mod_param_defs
-  USE mod_input_param_defs, ONLY: nw_scat,vl_scat
+  USE mod_input_param_defs, ONLY: nw_scat, vl_scat
 
   IMPLICIT NONE
 

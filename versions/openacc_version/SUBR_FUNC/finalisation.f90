@@ -8,9 +8,8 @@ SUBROUTINE finalisation (grid)
 
   TYPE (grid_t), INTENT(INOUT) :: grid
 
-  
   !$ACC EXIT DATA DELETE (grid%ielno, grid%bnd%snc, grid%data_n%w, grid%data_n%w_spec, grid%data_n%pressure, grid%data_n%temperature, grid%data_n%volninv)
-  !$ACC EXIT DATA COPYOUT (grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
+  !$ACC EXIT DATA COPYOUT(grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
 
   CALL ngrad_finalize ()
   CALL deallocate_grid (grid)

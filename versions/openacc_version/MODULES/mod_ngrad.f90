@@ -64,10 +64,10 @@ MODULE mod_ngrad
     REAL(pr), INTENT(IN) :: array(1:grid%nnode*n_eq)
     REAL(pr), INTENT(OUT) :: grad_array(1:grid%nnode*n_eq*grid%ndim)
     INTEGER, INTENT(IN) :: color
-    DOUBLE PRECISION, INTENT(INOUT) :: t_gather(1:48)
-    DOUBLE PRECISION, INTENT(INOUT) :: t_grad(1:48)
-    DOUBLE PRECISION, INTENT(INOUT) :: t_scale(1:48)
-    DOUBLE PRECISION, INTENT(INOUT) :: t_scatter(1:48)
+    DOUBLE PRECISION, INTENT(INOUT) :: t_gather(:)
+    DOUBLE PRECISION, INTENT(INOUT) :: t_grad(:)
+    DOUBLE PRECISION, INTENT(INOUT) :: t_scale(:)
+    DOUBLE PRECISION, INTENT(INOUT) :: t_scatter(:)
     
   ! LOCAL
     DOUBLE PRECISION :: t1, t2

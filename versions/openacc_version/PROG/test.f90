@@ -35,17 +35,18 @@ PROGRAM test
   LOGICAL, PARAMETER :: COMPUTE_COLORING = .FALSE.
   REAL :: mean
 
+  WRITE(*,*) "========== Program started =========="
   ! User input.
-    DO i = 1, COMMAND_ARGUMENT_COUNT()
-      CALL GET_COMMAND_ARGUMENT(i, arg)
-      IF (TRIM(arg) == '--debug') THEN
-        debug_mode = 1
-        EXIT
-      ELSE IF (TRIM(arg) == '--debug-full') THEN
-        debug_mode = 2
-        EXIT
-      END IF
-    END DO
+  DO i = 1, COMMAND_ARGUMENT_COUNT()
+    CALL GET_COMMAND_ARGUMENT(i, arg)
+    IF (TRIM(arg) == '--debug') THEN
+      debug_mode = 1
+      EXIT
+    ELSE IF (TRIM(arg) == '--debug-full') THEN
+      debug_mode = 2
+      EXIT
+    END IF
+  END DO
 
   DO nb_test=1, NB_TEST_MAX
     CALL initialisation_test(nb_test)
@@ -82,6 +83,7 @@ PROGRAM test
     t_scatter4(:) = zerod
 
     DO nb_iter=1, ITER_MAX
+      WRITE(*,'(A,I4,A,I4)') "Iteration: ", nb_iter, " out of ", ITER_MAX
       IF (nb_iter == 6) THEN
         ! Warmup iterations: 5.
         t1    = zerod
@@ -100,11 +102,16 @@ PROGRAM test
         tscat = zerod
       END IF
 
-      CALL initialisation (grid)
-
       IF (nb_iter == 1) THEN
+        CALL initialisation (grid)
+
+        ! This test is not no longer valid since coloring.
+        IF (debug_mode > 0 .AND. nb_iter == 1) THEN
+          CALL check_grid (grid, debug_mode)
+          CALL check_file_for_after(debug_mode)
+        END IF
+
         t1 = MPI_WTIME
-        
         ! Compute or read the cell_neighbors array.
         IF (COMPUTE_CELLCELLS == .TRUE.) THEN
           CALL nvtxStartRange("Computation of cell_neighbors")
@@ -167,18 +174,49 @@ PROGRAM test
         WRITE(*,'(A,F10.4,A)') "<<< [color_permutation_real] (elapsed: ", t2 - t1, " s)"
         WRITE(*,*)
 
+
+        ! Adapting grid's parameter to loop over group of colors.
+        DEALLOCATE(grid%ngbegin)
+        DEALLOCATE(grid%nglength)
+        ALLOCATE(grid%ngbegin(3, nb_color))
+        ALLOCATE(grid%nglength(nb_color))
+        
+        nvert = grid%nvert_max
+        ndim = grid%ndim
+
+        grid%ngbegin(2, 1) = 1
+        grid%ngbegin(3, 1) = 1
+        grid%nglength(1) = colored_cells_offset(2) - colored_cells_offset(1)
+        WRITE(*,'(A,I0,A,I0)') "ngbegin2(", 1, "): ", grid%ngbegin(2, 1)
+        WRITE(*,'(A,I0,A,I0)') "ngbegin3(", 1, "): ", grid%ngbegin(3, 1)
+        WRITE (*, *) "nglen(1):", grid%nglength(1)
+        WRITE (*, *) ""
+
+        DO k = 2, nb_color
+          grid%ngbegin(2, k) = grid%ngbegin(2, k-1) + grid%nglength(k-1) * nvert
+          grid%ngbegin(3, k) = grid%ngbegin(3, k-1) + grid%nglength(k-1) * nvert * ndim
+          grid%nglength(k) = colored_cells_offset(k+1) - colored_cells_offset(k)
+          WRITE(*,'(A,I0,A,I0)') "ngbegin2(", k, "): ", grid%ngbegin(2, k)
+          WRITE(*,'(A,I0,A,I0)') "ngbegin3(", k, "): ", grid%ngbegin(3, k)
+          WRITE (*, *) "nglen(k):", grid%nglength(k)
+          WRITE (*, *) ""
+        END DO
+
         DEALLOCATE(cell_neighbors, cell_neighbors_offset)
-        DEALLOCATE(cell_color, colored_cells)
-        ! TODO: DEALLOCATE(colored_cells_offset). It's still used for nglen.
+        DEALLOCATE(cell_color, colored_cells, colored_cells_offset)
 
         !$ACC ENTER DATA COPYIN(grid%ielno, grid%bnd%snc, grid%data_n%w, grid%data_n%grad_w, grid%data_n%w_spec, grid%data_n%grad_w_spec)
         !$ACC ENTER DATA COPYIN(grid%data_n%pressure, grid%data_n%grad_pressure, grid%data_n%temperature, grid%data_n%grad_temperature, grid%data_n%volninv)
 
       ELSE 
         ! Since the initialisation is made on the CPU, we need to update the GPU before each iter.
+        grid%data_n%grad_w = 0
+        grid%data_n%grad_w_spec = 0
+        grid%data_n%grad_pressure = 0
+        grid%data_n%grad_temperature = 0
         !$ACC UPDATE DEVICE(grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
       END IF
-      
+
       t1prec = t1
       t2prec = t2 
       t3prec = t3
@@ -194,23 +232,14 @@ PROGRAM test
       tscalprec = tscal
       tscatprec = tscat
 
-      IF (debug_mode > 0 .AND. nb_iter == 1) THEN
-        CALL check_grid (grid, debug_mode)
-        CALL check_file_for_after(debug_mode)
-      END IF
 
       t1 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad_1")
-
-      nglen = 0
-      ng2   = 1
-      ng3   = 1
+      WRITE (*,*) "NGRAD 1"
       DO k=1, nb_color
-        nvert = grid%nvert_max
-        ndim  = grid%ndim
-        ng2   = ng2 + nglen * nvert
-        ng3   = ng3 + nglen * nvert * ndim
-        nglen = colored_cells_offset(k+1) - colored_cells_offset(k)
+        ng2   = grid%ngbegin(2, k)
+        ng3   = grid%ngbegin(3, k)
+        nglen = grid%nglength(k)
         t1 = MPI_WTIME
         CALL ngrad (grid, grid%neq, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(ng3), grid%data_n%w, grid%data_n%grad_w, k, t_gather1, t_grad1, t_scale1, t_scatter1)
         t2 = MPI_WTIME
@@ -221,16 +250,13 @@ PROGRAM test
       t2 = t2 + t2prec - t1prec
       t3 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad_2")
-
-      nglen = 0
-      ng2   = 1
-      ng3   = 1
+      WRITE (*,*) "NGRAD 2"
       DO k=1, nb_color
-        nvert = grid%nvert_max
-        ndim  = grid%ndim
-        ng2   = ng2 + nglen * nvert
-        ng3   = ng3 + nglen * nvert * ndim
-        nglen = colored_cells_offset(k+1) - colored_cells_offset(k)
+        ! WRITE (*,*) "1:k=", k
+        ng2   = grid%ngbegin(2, k)
+        ng3   = grid%ngbegin(3, k)
+        nglen = grid%nglength(k)
+        ! WRITE (*,*) "2:k=", k
         t1 = MPI_WTIME
         CALL ngrad (grid, grid%neqs, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(ng3), grid%data_n%w_spec, grid%data_n%grad_w_spec, k, t_gather2, t_grad2, t_scale2, t_scatter2)
         t2 = MPI_WTIME
@@ -242,15 +268,13 @@ PROGRAM test
       t5 = MPI_WTIME
       
       CALL nvtxStartRange("Computation of ngrad_3")
-      nglen = 0
-      ng2   = 1
-      ng3   = 1
+      WRITE (*,*) "NGRAD 3"
       DO k=1, nb_color
-        nvert = grid%nvert_max
-        ndim  = grid%ndim
-        ng2   = ng2 + nglen * nvert
-        ng3   = ng3 + nglen * nvert * ndim
-        nglen = colored_cells_offset(k+1) - colored_cells_offset(k)
+        ! WRITE (*,*) "1:k=", k
+        ng2   = grid%ngbegin(2, k)
+        ng3   = grid%ngbegin(3, k)
+        nglen = grid%nglength(k)
+        ! WRITE (*,*) "2:k=", k
         t1 = MPI_WTIME
         CALL ngrad (grid, 1, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(ng3), grid%data_n%pressure, grid%data_n%grad_pressure, k, t_gather3, t_grad3, t_scale3, t_scatter3)
         t2 = MPI_WTIME
@@ -262,15 +286,13 @@ PROGRAM test
       t7 = MPI_WTIME
       
       CALL nvtxStartRange("Computation of ngrad_4")
-      nglen = 0
-      ng2   = 1
-      ng3   = 1
+      WRITE (*,*) "NGRAD 4"
       DO k=1, nb_color
-        nvert = grid%nvert_max
-        ndim  = grid%ndim
-        ng2   = ng2 + nglen * nvert
-        ng3   = ng3 + nglen * nvert * ndim
-        nglen = colored_cells_offset(k+1) - colored_cells_offset(k)
+        ! WRITE (*,*) "1:k=", k
+        ng2   = grid%ngbegin(2, k)
+        ng3   = grid%ngbegin(3, k)
+        nglen = grid%nglength(k)
+        ! WRITE (*,*) "2:k=", k
         t1 = MPI_WTIME
         CALL ngrad (grid, 1, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(ng3), grid%data_n%temperature, grid%data_n%grad_temperature, k, t_gather4, t_grad4, t_scale4, t_scatter4)
         t2 = MPI_WTIME
@@ -303,6 +325,7 @@ PROGRAM test
         CALL check_grid_after_cons_tens (grid, debug_mode)
       END IF
 
+      ! CALL finalisation (grid)
     END DO
     
     ! DEALLOCATE(cell_color)
@@ -330,45 +353,45 @@ PROGRAM test
     WRITE (6, *) "    "
 
 
-    WRITE (6, *) "    "
-    WRITE (6, *) "Time: Ngrad 1"
-    WRITE (6, *) "    "
-    DO k = 1, 48
-      WRITE (6, *) ">>> Gather : ", k, ", Time: ", (t_gather1(k)) / (ITER_MAX - 5)
-      WRITE (6, *) ">>> Grad   : ", k, ", Time: ", (t_grad1(k)) / (ITER_MAX - 5)
-      WRITE (6, *) ">>> Scale  : ", k, ", Time: ", (t_scale1(k)) / (ITER_MAX - 5)
-      WRITE (6, *) ">>> Scatter: ", k, ", Time: ", (t_scatter1(k)) / (ITER_MAX - 5)
-    END DO
+    ! WRITE (6, *) "    "
+    ! WRITE (6, *) "Time: Ngrad 1"
+    ! WRITE (6, *) "    "
+    ! DO k = 1, 48
+    !   WRITE (6, *) ">>> Gather : ", k, ", Time: ", (t_gather1(k)) / (ITER_MAX - 5)
+    !   WRITE (6, *) ">>> Grad   : ", k, ", Time: ", (t_grad1(k)) / (ITER_MAX - 5)
+    !   WRITE (6, *) ">>> Scale  : ", k, ", Time: ", (t_scale1(k)) / (ITER_MAX - 5)
+    !   WRITE (6, *) ">>> Scatter: ", k, ", Time: ", (t_scatter1(k)) / (ITER_MAX - 5)
+    ! END DO
 
-    WRITE (6, *) "    "
-    WRITE (6, *) "Time: Ngrad 2"
-    WRITE (6, *) "    "
-    DO k = 1, 48
-      WRITE (6, *) ">>> Gather : ", k, ", Time: ", (t_gather2(k)) / (ITER_MAX - 5)
-      WRITE (6, *) ">>> Grad   : ", k, ", Time: ", (t_grad2(k)) / (ITER_MAX - 5)
-      WRITE (6, *) ">>> Scale  : ", k, ", Time: ", (t_scale2(k)) / (ITER_MAX - 5)
-      WRITE (6, *) ">>> Scatter: ", k, ", Time: ", (t_scatter2(k)) / (ITER_MAX - 5)
-    END DO
+    ! WRITE (6, *) "    "
+    ! WRITE (6, *) "Time: Ngrad 2"
+    ! WRITE (6, *) "    "
+    ! DO k = 1, 48
+    !   WRITE (6, *) ">>> Gather : ", k, ", Time: ", (t_gather2(k)) / (ITER_MAX - 5)
+    !   WRITE (6, *) ">>> Grad   : ", k, ", Time: ", (t_grad2(k)) / (ITER_MAX - 5)
+    !   WRITE (6, *) ">>> Scale  : ", k, ", Time: ", (t_scale2(k)) / (ITER_MAX - 5)
+    !   WRITE (6, *) ">>> Scatter: ", k, ", Time: ", (t_scatter2(k)) / (ITER_MAX - 5)
+    ! END DO
 
-    WRITE (6, *) "    "
-    WRITE (6, *) "Time: Ngrad 3"
-    WRITE (6, *) "    "
-    DO k = 1, 48
-      WRITE (6, *) ">>> Gather : ", k, ", Time: ", (t_gather3(k)) / (ITER_MAX - 5)
-      WRITE (6, *) ">>> Grad   : ", k, ", Time: ", (t_grad3(k)) / (ITER_MAX - 5)
-      WRITE (6, *) ">>> Scale  : ", k, ", Time: ", (t_scale3(k)) / (ITER_MAX - 5)
-      WRITE (6, *) ">>> Scatter: ", k, ", Time: ", (t_scatter3(k)) / (ITER_MAX - 5)
-    END DO
+    ! WRITE (6, *) "    "
+    ! WRITE (6, *) "Time: Ngrad 3"
+    ! WRITE (6, *) "    "
+    ! DO k = 1, 48
+    !   WRITE (6, *) ">>> Gather : ", k, ", Time: ", (t_gather3(k)) / (ITER_MAX - 5)
+    !   WRITE (6, *) ">>> Grad   : ", k, ", Time: ", (t_grad3(k)) / (ITER_MAX - 5)
+    !   WRITE (6, *) ">>> Scale  : ", k, ", Time: ", (t_scale3(k)) / (ITER_MAX - 5)
+    !   WRITE (6, *) ">>> Scatter: ", k, ", Time: ", (t_scatter3(k)) / (ITER_MAX - 5)
+    ! END DO
 
-    WRITE (6, *) "    "
-    WRITE (6, *) "Time: Ngrad 4"
-    WRITE (6, *) "    "
-    DO k = 1, 48
-      WRITE (6, *) ">>> Gather : ", k, ", Time: ", (t_gather4(k)) / (ITER_MAX - 5)
-      WRITE (6, *) ">>> Grad   : ", k, ", Time: ", (t_grad4(k)) / (ITER_MAX - 5)
-      WRITE (6, *) ">>> Scale  : ", k, ", Time: ", (t_scale4(k)) / (ITER_MAX - 5)
-      WRITE (6, *) ">>> Scatter: ", k, ", Time: ", (t_scatter4(k)) / (ITER_MAX - 5)
-    END DO
+    ! WRITE (6, *) "    "
+    ! WRITE (6, *) "Time: Ngrad 4"
+    ! WRITE (6, *) "    "
+    ! DO k = 1, 48
+    !   WRITE (6, *) ">>> Gather : ", k, ", Time: ", (t_gather4(k)) / (ITER_MAX - 5)
+    !   WRITE (6, *) ">>> Grad   : ", k, ", Time: ", (t_grad4(k)) / (ITER_MAX - 5)
+    !   WRITE (6, *) ">>> Scale  : ", k, ", Time: ", (t_scale4(k)) / (ITER_MAX - 5)
+    !   WRITE (6, *) ">>> Scatter: ", k, ", Time: ", (t_scatter4(k)) / (ITER_MAX - 5)
+    ! END DO
 
 
     WRITE (6, *) "    "

@@ -51,11 +51,6 @@ SUBROUTINE gather_o (nel, nval, neq, ndim, nobj, igather, ielob, z, zobj)
   INTEGER :: n, no, k, nproduct
   INTEGER :: ipoint
 
-  ! WRITE (*, *) "nobj:", nobj
-  ! WRITE (*, *) "neq:", neq
-  ! WRITE (*, *) "ndim:", ndim
-  ! WRITE (*, *) "nel:", nel
-
   nproduct = neq * ndim
 
   !$ACC PARALLEL LOOP COLLAPSE(2) PRESENT (z, zobj, ielob) PRIVATE(ipoint) NUM_WORKERS(nw_gath) VECTOR_LENGTH(vl_gath)

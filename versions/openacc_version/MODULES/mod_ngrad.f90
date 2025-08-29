@@ -96,7 +96,7 @@ MODULE mod_ngrad
     t_scale(color) = t_scale(color) + (t2-t1)
 
     t1 = MPI_WTIME
-    CALL scatter (nglen, grid%nnode, n_eq, grid% ndim, nvert, 1, ielno, grad_array_c, grad_array)
+    CALL scatter (nglen, grid%nnode, n_eq, grid%ndim, nvert, 1, ielno, grad_array_c, grad_array)
     t2 = MPI_WTIME
     tscat = tscat + t2 - t1
     t_scatter(color) = t_scatter(color) + (t2-t1)

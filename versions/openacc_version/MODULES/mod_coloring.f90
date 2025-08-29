@@ -302,7 +302,7 @@ CONTAINS
 
     ! Initialisation.
     N = grid%ncell
-    nb_color = 0
+    nb_color = 1
     map = grid%ielno
 
     ALLOCATE(cell_color(N))
@@ -323,7 +323,7 @@ CONTAINS
       END DO
 
       ! Find smallest unused color
-      DO j = 1, N
+      DO j = 1, nb_color
         IF (.NOT. used_color(j)) THEN
           cell_color(i) = j
           IF (nb_color < j) nb_color = j

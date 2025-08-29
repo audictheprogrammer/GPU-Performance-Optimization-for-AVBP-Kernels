@@ -24,10 +24,4 @@ SUBROUTINE initialisation_test (n_test)
     nw_scat = 2
   END SELECT
 
-  tgath = zerod
-  tgrad = zerod
-  tscal = zerod
-  tscat = zerod
-
-
 END SUBROUTINE initialisation_test

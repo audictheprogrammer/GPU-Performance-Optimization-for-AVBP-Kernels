@@ -42,10 +42,10 @@ SUBROUTINE gather_o (nel, nval, neq, ndim, nobj, igather, ielob, z, zobj)
   IMPLICIT NONE
 
 ! IN/OUT
-  INTEGER :: nel, nval, neq, ndim, nobj, igather
-  INTEGER :: ielob(1:nobj, 1:nel)
-  REAL(pr) :: z(1:neq*ndim, 1:nval)
-  REAL(pr) :: zobj(1:neq*ndim, 1:nobj, 1:nel)
+  INTEGER, INTENT(IN) :: nel, nval, neq, ndim, nobj, igather
+  INTEGER, INTENT(IN) :: ielob(1:nobj, 1:nel)
+  REAL(pr), INTENT(IN) :: z(1:neq*ndim, 1:nval)
+  REAL(pr), INTENT(OUT) :: zobj(1:neq*ndim, 1:nobj, 1:nel)
 
   ! LOCAL
   INTEGER :: n, no, k, nproduct

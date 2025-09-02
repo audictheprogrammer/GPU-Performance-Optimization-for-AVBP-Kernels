@@ -78,13 +78,13 @@ MODULE mod_ngrad
     t1 = MPI_WTIME
     CALL gather_o (nglen, grid%nnode, n_eq, 1, nvert, 0, ielno, array, array_c_nv)
     t2 = MPI_WTIME
-    tgath = tgath + t2 - t1
+    tgath = tgath + (t2-t1)
     t_gather(color) = t_gather(color) + (t2-t1)
 
     t1 = MPI_WTIME
     CALL grad (grid, nglen, n_eq, nvert, 0, array_c_nv, snc, volc, grad_array_c)
     t2 = MPI_WTIME
-    tgrad = tgrad + t2 - t1
+    tgrad = tgrad + (t2-t1)
     t_grad(color) = t_grad(color) + (t2-t1)
 
   ! Scatter cell gradients back to the nodes
@@ -92,13 +92,13 @@ MODULE mod_ngrad
     t1 = MPI_WTIME
     CALL scale (0, nglen*n_eq * grid%ndim, grad_array_c, scale1)
     t2 = MPI_WTIME
-    tscal = tscal + t2 - t1
+    tscal = tscal + (t2-t1)
     t_scale(color) = t_scale(color) + (t2-t1)
 
     t1 = MPI_WTIME
     CALL scatter (nglen, grid%nnode, n_eq, grid%ndim, nvert, 1, ielno, grad_array_c, grad_array)
     t2 = MPI_WTIME
-    tscat = tscat + t2 - t1
+    tscat = tscat + (t2-t1)
     t_scatter(color) = t_scatter(color) + (t2-t1)
 
   END SUBROUTINE ngrad

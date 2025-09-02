@@ -5,7 +5,7 @@ PROGRAM test
   USE mod_readers, ONLY: check_grid, check_file_for_after, check_grid_after_ngrad, check_grid_after_cons_tens
   USE mod_grid, ONLY: grid_t, pr
   USE mod_ngrad, ONLY: ngrad
-  USE mod_save_values, ONLY: save_benchmark_color_groupped_by_routine
+  USE mod_save_values
   USE MPI, ONLY : MPI_WTIME
   USE NVTX
   USE mod_dump
@@ -15,9 +15,8 @@ PROGRAM test
  
   TYPE (grid_t) :: grid
   INTEGER :: nvert, ng1, ng2, ng3, nglen
-  DOUBLE PRECISION :: t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t1prec, t2prec, t3prec, t4prec, t5prec, t6prec
-  DOUBLE PRECISION :: t7prec, t8prec, t9prec, t10prec, tgathprec, tgradprec, tscalprec, tscatprec
-
+  DOUBLE PRECISION :: t1, t2, t3, t4, t5, t6, t7, t8, t9, t10
+  DOUBLE PRECISION :: t_ngrad1, t_ngrad2, t_ngrad3, t_ngrad4, t_cons_tens
   DOUBLE PRECISION :: t_gather1(1:48), t_gather2(1:48), t_gather3(1:48), t_gather4(1:48)
   DOUBLE PRECISION :: t_grad1(1:48), t_grad2(1:48), t_grad3(1:48), t_grad4(1:48)
   DOUBLE PRECISION :: t_scale1(1:48), t_scale2(1:48), t_scale3(1:48), t_scale4(1:48)
@@ -66,6 +65,13 @@ PROGRAM test
   tscal = zerod
   tscat = zerod
 
+  t_ngrad1 = zerod
+  t_ngrad2 = zerod
+  t_ngrad3 = zerod
+  t_ngrad4 = zerod
+  
+  t_cons_tens = zerod
+
   t_gather1(:) = zerod
   t_gather2(:) = zerod
   t_gather3(:) = zerod
@@ -93,7 +99,7 @@ PROGRAM test
     CALL check_file_for_after(debug_mode)
   END IF
 
-  t1 = MPI_WTIME
+  t1 = MPI_WTIME()
   ! Compute or read the cell_neighbors array.
   WRITE(*, '(A)') ">>> Getting cell_neighbors"
   IF (COMPUTE_CELLCELLS == .TRUE.) THEN
@@ -105,14 +111,14 @@ PROGRAM test
     CALL read_int_array(cell_neighbors_offset, dims_read, ndim, "cell_neighbors_offset_reverse")
   END IF
 
-  t2 = MPI_WTIME
+  t2 = MPI_WTIME()
   WRITE(*, *) "-> cell_neighbors size : ", SIZE(cell_neighbors)
   WRITE(*, *) "-> cell_neighbors_offset size : ", SIZE(cell_neighbors_offset)
 
   WRITE(*, '(A,F10.4,A)') "<<< [compute_cell_neighbors] (elapsed: ", t2 - t1, " s)"
   WRITE(*, *)
 
-  t1 = MPI_WTIME
+  t1 = MPI_WTIME()
 
   ! Getting cell_color + colored_cells + colored_cells_offset.
   WRITE(*, '(A)') ">>> Getting colored cells"
@@ -128,7 +134,7 @@ PROGRAM test
     nb_color = SIZE(colored_cells_offset) - 1
   END IF
 
-  t2 = MPI_WTIME
+  t2 = MPI_WTIME()
 
   WRITE(*, '(A,F10.4,A)') "<<< [coloring] (elapsed: ", t2 - t1, " s)"
   WRITE(*, *)
@@ -150,16 +156,16 @@ PROGRAM test
   WRITE(*, *)
 
   WRITE(*, '(A)') ">>> Permuting ielno."
-  t1 = MPI_WTIME
+  t1 = MPI_WTIME()
   CALL color_permutation_int(cell_color, colored_cells, colored_cells_offset, grid%ielno, grid%nvert_max) ! step = nvert
-  t2 = MPI_WTIME
+  t2 = MPI_WTIME()
   WRITE(*, '(A,F10.4,A)') "<<< [color_permutation_int] (elapsed: ", t2 - t1, " s)"
   WRITE(*, *)
 
   WRITE(*, '(A)') ">>> Permuting snc."
-  t1 = MPI_WTIME
+  t1 = MPI_WTIME()
   CALL color_permutation_real(cell_color, colored_cells, colored_cells_offset, grid%bnd%snc, grid%nvert_max * grid%ndim) ! step = nvert * ndim
-  t2 = MPI_WTIME
+  t2 = MPI_WTIME()
   WRITE(*, '(A,F10.4,A)') "<<< [color_permutation_real] (elapsed: ", t2 - t1, " s)"
   WRITE(*, *)
 
@@ -234,91 +240,68 @@ PROGRAM test
     grid%data_n%grad_temperature = 0
     !$ACC UPDATE DEVICE(grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
 
-    t1prec = t1
-    t2prec = t2 
-    t3prec = t3
-    t4prec = t4
-    t5prec = t5
-    t6prec = t6
-    t7prec = t7
-    t8prec = t8
-    t9prec = t9
-    t10prec = t10
-    tgathprec = tgath
-    tgradprec = tgrad
-    tscalprec = tscal
-    tscatprec = tscat
-
-
-    t1 = MPI_WTIME
-    CALL nvtxStartRange("Computation of ngrad_1")
     WRITE(*, *) "-> NGRAD 1"
+    t1 = MPI_WTIME()
+    CALL nvtxStartRange("Computation of ngrad_1")
     DO k=1, nb_color
       ng2   = grid%ngbegin(2, k)
       ng3   = grid%ngbegin(3, k)
       nglen = grid%nglength(k)
-      t1 = MPI_WTIME
       CALL ngrad (grid, grid%neq, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(ng3), grid%data_n%w, grid%data_n%grad_w, k, t_gather1, t_grad1, t_scale1, t_scatter1)
-      t2 = MPI_WTIME
     END DO
-
+    
     CALL nvtxEndRange
-    t2 = MPI_WTIME
-    t2 = t2 + t2prec - t1prec
-    t3 = MPI_WTIME
-    CALL nvtxStartRange("Computation of ngrad_2")
+    t2 = MPI_WTIME()
+    t_ngrad1 = t_ngrad1 + (t2-t1)
+
     WRITE(*, *) "-> NGRAD 2"
+    t3 = MPI_WTIME()
+    CALL nvtxStartRange("Computation of ngrad_2")
     DO k=1, nb_color
       ng2   = grid%ngbegin(2, k)
       ng3   = grid%ngbegin(3, k)
       nglen = grid%nglength(k)
-      t1 = MPI_WTIME
       CALL ngrad (grid, grid%neqs, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(ng3), grid%data_n%w_spec, grid%data_n%grad_w_spec, k, t_gather2, t_grad2, t_scale2, t_scatter2)
-      t2 = MPI_WTIME
     END DO
 
     CALL nvtxEndRange
-    t4 = MPI_WTIME
-    t4 = t4 + t4prec - t3prec
-    t5 = MPI_WTIME
+    t4 = MPI_WTIME()
+    t_ngrad2 = t_ngrad2 + (t4-t3)
     
-    CALL nvtxStartRange("Computation of ngrad_3")
     WRITE(*, *) "-> NGRAD 3"
+    t5 = MPI_WTIME()
+    CALL nvtxStartRange("Computation of ngrad_3")
     DO k=1, nb_color
       ng2   = grid%ngbegin(2, k)
       ng3   = grid%ngbegin(3, k)
       nglen = grid%nglength(k)
-      t1 = MPI_WTIME
       CALL ngrad (grid, 1, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(ng3), grid%data_n%pressure, grid%data_n%grad_pressure, k, t_gather3, t_grad3, t_scale3, t_scatter3)
-      t2 = MPI_WTIME
     END DO
 
     CALL nvtxEndRange
-    t6 = MPI_WTIME
-    t6 = t6 + t6prec - t5prec
-    t7 = MPI_WTIME
+    t6 = MPI_WTIME()
+    t_ngrad3 = t_ngrad3 + (t6-t5)
     
-    CALL nvtxStartRange("Computation of ngrad_4")
     WRITE(*, *) "-> NGRAD 4"
+    t7 = MPI_WTIME()
+    CALL nvtxStartRange("Computation of ngrad_4")
     DO k=1, nb_color
       ng2   = grid%ngbegin(2, k)
       ng3   = grid%ngbegin(3, k)
       nglen = grid%nglength(k)
-      t1 = MPI_WTIME
       CALL ngrad (grid, 1, nvert, nglen, grid%ielno(ng2), grid%bnd%snc(ng3), grid%data_n%temperature, grid%data_n%grad_temperature, k, t_gather4, t_grad4, t_scale4, t_scatter4)
-      t2 = MPI_WTIME
     END DO
     
     CALL nvtxEndRange
-    t8 = MPI_WTIME
-    t8 = t8 + t8prec - t7prec
+    t8 = MPI_WTIME()
+    t_ngrad4 = t_ngrad4 + (t8-t7)
 
     IF (DEBUG_MODE > 0) THEN
       !$ACC UPDATE SELF (grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
       CALL check_grid_after_ngrad (grid, debug_mode)
     END IF
 
-    t9 = MPI_WTIME
+    t9 = MPI_WTIME()
     CALL nvtxStartRange("Computation of cons_tens")
 
     CALL cons_tens (grid%nnode, grid%neq, grid%ndim, grid%data_n%volninv, grid%data_n%grad_w, grid%data_n%grad_w)
@@ -327,8 +310,8 @@ PROGRAM test
     CALL cons_tens (grid%nnode, grid%neqs, grid%ndim, grid%data_n%volninv, grid%data_n%grad_w_spec, grid%data_n%grad_w_spec)
 
     CALL nvtxEndRange
-    t10 = MPI_WTIME
-    t10 = t10 + t10prec - t9prec 
+    t10 = MPI_WTIME()
+    t_cons_tens = t_cons_tens + (t10-t9)
   
 
     IF (DEBUG_MODE > 0) THEN
@@ -337,34 +320,19 @@ PROGRAM test
     END IF
 
   END DO
-  
-  WRITE(6, *) "    "
-  WRITE(6, *) "    "
-  WRITE(6, *) "============================================================="
-  WRITE(6, *) "============================================================="
-  WRITE(6, *) "    "
-  WRITE(6, *) "    "
-  WRITE(6, *) "Number of iterations : ", ITER_MAX - NB_WARMUP_ITER
 
-  WRITE(6, *) "Time ngrad", (t8-t7 + t6-t5 + t4-t3 + t2-t1) / (ITER_MAX - NB_WARMUP_ITER)
-  WRITE(6, '(1A21, 1D)') "   for w.          : ", (t2-t1) / (ITER_MAX - NB_WARMUP_ITER)
-  WRITE(6, '(1A21, 1D)') "   for w_spec.     : ", (t4-t3) / (ITER_MAX - NB_WARMUP_ITER)
-  WRITE(6, '(1A21, 1D)') "   for pressure    : ", (t6-t5) / (ITER_MAX - NB_WARMUP_ITER)
-  WRITE(6, '(1A21, 1D)') "   for temperature : ", (t8-t7) / (ITER_MAX - NB_WARMUP_ITER)
-  WRITE(6, '(1A21, 1D)') "Total time gather  : ", tgath / (ITER_MAX - NB_WARMUP_ITER)
-  WRITE(6, '(1A21, 1D)') "Total time grad    : ", tgrad / (ITER_MAX - NB_WARMUP_ITER)
-  WRITE(6, '(1A21, 1D)') "Total time scale   : ", tscal / (ITER_MAX - NB_WARMUP_ITER)
-  WRITE(6, '(1A21, 1D)') "Total time scatter : ", tscat / (ITER_MAX - NB_WARMUP_ITER)
-  WRITE(6, *) "Time cons_tens", (t10-t9) / (ITER_MAX - NB_WARMUP_ITER)
-  WRITE(6, *) "Total time", (t10-t9 + t8-t7 + t6-t5 + t4-t3 + t2-t1) / (ITER_MAX - NB_WARMUP_ITER)
+  ! Compute time average.
+  tgath = tgath / (ITER_MAX - NB_WARMUP_ITER)
+  tgrad = tgrad / (ITER_MAX - NB_WARMUP_ITER)
+  tscal = tscal / (ITER_MAX - NB_WARMUP_ITER)
+  tscat = tscat / (ITER_MAX - NB_WARMUP_ITER)
 
+  t_ngrad1 = t_ngrad1 / (ITER_MAX - NB_WARMUP_ITER)
+  t_ngrad2 = t_ngrad2 / (ITER_MAX - NB_WARMUP_ITER)
+  t_ngrad3 = t_ngrad3 / (ITER_MAX - NB_WARMUP_ITER)
+  t_ngrad4 = t_ngrad4 / (ITER_MAX - NB_WARMUP_ITER)
 
-  WRITE(6, *) "    "
-  WRITE(6, *) "    "
-  WRITE(6, *) "============================================================="
-  WRITE(6, *) "============================================================="
-  WRITE(6, *) "    "
-  WRITE(6, *) "    "
+  t_cons_tens = t_cons_tens / (ITER_MAX - NB_WARMUP_ITER)
 
   t_gather1(:) = t_gather1(:) / (ITER_MAX - NB_WARMUP_ITER)
   t_gather2(:) = t_gather2(:) / (ITER_MAX - NB_WARMUP_ITER)
@@ -385,8 +353,53 @@ PROGRAM test
   t_scatter2(:) = t_scatter2(:) / (ITER_MAX - NB_WARMUP_ITER)
   t_scatter3(:) = t_scatter3(:) / (ITER_MAX - NB_WARMUP_ITER)
   t_scatter4(:) = t_scatter4(:) / (ITER_MAX - NB_WARMUP_ITER)
+  
+  WRITE(6, *) "    "
+  WRITE(6, *) "    "
+  WRITE(6, *) "============================================================="
+  WRITE(6, *) "============================================================="
+  WRITE(6, *) "    "
+  WRITE(6, *) "    "
+  WRITE(6, *) "Number of iterations : ", ITER_MAX - NB_WARMUP_ITER
+
+  WRITE(6, *) "Time full ngrad  :", t_ngrad1 + t_ngrad2 + t_ngrad3 + t_ngrad4
+  WRITE(6, *) "Time cons_tens   :", t_cons_tens
+  WRITE(6, *) "    "
+  WRITE(6, *) "Time ngrad1      :", t_ngrad1
+  WRITE(6, *) "Time ngrad2      :", t_ngrad2
+  WRITE(6, *) "Time ngrad3      :", t_ngrad3
+  WRITE(6, *) "Time ngrad4      :", t_ngrad4
+  WRITE(6, *) "    "
+  WRITE(6, *) "Time gather      :", tgath
+  WRITE(6, *) "Time grad        :", tgrad
+  WRITE(6, *) "Time scale       :", tscal
+  WRITE(6, *) "Time scatter     :", tscat
+
+  WRITE(6, *) "    "
+  WRITE(6, *) "    "
+  WRITE(6, *) "============================================================="
+  WRITE(6, *) "============================================================="
+  WRITE(6, *) "    "
+  WRITE(6, *) "    "
 
   ! Saving benchmark color results.
+  WRITE(*, *) ">>> Saving benchmark color, groupped by routine and color."
+
+  CALL save_benchmark_color_groupped_by_routine_color("gather_color_1", 1, t_gather1, t_gather2, t_gather3, t_gather4)
+  CALL save_benchmark_color_groupped_by_routine_color("grad_color_1", 1, t_grad1, t_grad2, t_grad3, t_grad4)
+  CALL save_benchmark_color_groupped_by_routine_color("scale_color_1", 1, t_scale1, t_scale2, t_scale3, t_scale4)
+  CALL save_benchmark_color_groupped_by_routine_color("scatter_color_1", 1, t_scatter1, t_scatter2, t_scatter3, t_scatter4)
+
+  CALL save_benchmark_color_groupped_by_routine_color("gather_color_2", 2, t_gather1, t_gather2, t_gather3, t_gather4)
+  CALL save_benchmark_color_groupped_by_routine_color("grad_color_2", 2, t_grad1, t_grad2, t_grad3, t_grad4)
+  CALL save_benchmark_color_groupped_by_routine_color("scale_color_2", 2, t_scale1, t_scale2, t_scale3, t_scale4)
+  CALL save_benchmark_color_groupped_by_routine_color("scatter_color_2", 2, t_scatter1, t_scatter2, t_scatter3, t_scatter4)
+
+  CALL save_benchmark_color_groupped_by_routine_color("gather_color_3", 3, t_gather1, t_gather2, t_gather3, t_gather4)
+  CALL save_benchmark_color_groupped_by_routine_color("grad_color_3", 3, t_grad1, t_grad2, t_grad3, t_grad4)
+  CALL save_benchmark_color_groupped_by_routine_color("scale_color_3", 3, t_scale1, t_scale2, t_scale3, t_scale4)
+  CALL save_benchmark_color_groupped_by_routine_color("scatter_color_3", 3, t_scatter1, t_scatter2, t_scatter3, t_scatter4)
+
   WRITE(*, *) ">>> Saving benchmark color, groupped by routine."
 
   CALL save_benchmark_color_groupped_by_routine("routine_gather_ngrad1", t_gather1)

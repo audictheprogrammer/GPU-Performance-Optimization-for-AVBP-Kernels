@@ -2,18 +2,16 @@ MODULE mod_save_values
 IMPLICIT NONE
 CONTAINS
   SUBROUTINE save_benchmark_color_groupped_by_routine_color(label, color, T1, T2, T3, T4)
-    ! IN/OUT.
     CHARACTER(len=*), INTENT(IN) :: label
     INTEGER, INTENT(IN) :: color
     DOUBLE PRECISION, DIMENSION(:), INTENT(IN) :: T1(:), T2(:), T3(:), T4(:)
-    ! LOCAL.
-    CHARACTER(len=60) :: filename
-    INTEGER :: k, unit
+    CHARACTER(len=120) :: filename
+    INTEGER :: unit
 
-    WRITE(filename,'("benchmark_color_",A,".dat")') ADJUSTL(label)
+    filename = "../../results/benchmark_color_" // TRIM(ADJUSTL(label)) // ".txt"
     unit = 20
 
-    OPEN(unit=unit, file=filename, status="replace")
+    OPEN(unit=unit, file=filename, status="replace", action="write")
     WRITE(unit, *) "# Benchmark color groupped by: ", TRIM(label)
     WRITE(unit, *) " "
 
@@ -31,10 +29,10 @@ CONTAINS
     CHARACTER(len=*), INTENT(IN) :: label
     DOUBLE PRECISION, DIMENSION(:), INTENT(IN) :: T
     ! LOCAL.
-    CHARACTER(len=60) :: filename
+    CHARACTER(len=120) :: filename
     INTEGER :: k, unit
 
-    WRITE(filename,'("benchmark_color_",A,".dat")') ADJUSTL(label)
+    filename = "../../results/benchmark_color_" // TRIM(ADJUSTL(label)) // ".txt"
     unit = 20
 
     OPEN(unit=unit, file=filename, status="replace")

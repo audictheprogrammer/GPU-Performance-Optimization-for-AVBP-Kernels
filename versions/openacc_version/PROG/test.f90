@@ -383,6 +383,23 @@ PROGRAM test
   WRITE(6, *) "    "
 
   ! Saving benchmark color results.
+  WRITE(*, *) ">>> Saving benchmark color, groupped by color."
+  CALL save_benchmark_color_groupped_by_routine_color("ngrad_color_1", 1, &
+                                                      (t_gather1+t_grad1+t_scale1+t_scatter1), &
+                                                      (t_gather2+t_grad2+t_scale2+t_scatter2), &
+                                                      (t_gather3+t_grad3+t_scale3+t_scatter3), &
+                                                      (t_gather4+t_grad4+t_scale4+t_scatter4))
+  CALL save_benchmark_color_groupped_by_routine_color("ngrad_color_2", 2, &
+                                                      (t_gather1+t_grad1+t_scale1+t_scatter1), &
+                                                      (t_gather2+t_grad2+t_scale2+t_scatter2), &
+                                                      (t_gather3+t_grad3+t_scale3+t_scatter3), &
+                                                      (t_gather4+t_grad4+t_scale4+t_scatter4))
+  CALL save_benchmark_color_groupped_by_routine_color("ngrad_color_3", 3, &
+                                                      (t_gather1+t_grad1+t_scale1+t_scatter1), &
+                                                      (t_gather2+t_grad2+t_scale2+t_scatter2), &
+                                                      (t_gather3+t_grad3+t_scale3+t_scatter3), &
+                                                      (t_gather4+t_grad4+t_scale4+t_scatter4))
+
   WRITE(*, *) ">>> Saving benchmark color, groupped by routine and color."
 
   CALL save_benchmark_color_groupped_by_routine_color("gather_color_1", 1, t_gather1, t_gather2, t_gather3, t_gather4)
@@ -421,6 +438,12 @@ PROGRAM test
   CALL save_benchmark_color_groupped_by_routine("routine_scatter_ngrad2", t_scatter2)
   CALL save_benchmark_color_groupped_by_routine("routine_scatter_ngrad3", t_scatter3)
   CALL save_benchmark_color_groupped_by_routine("routine_scatter_ngrad4", t_scatter4)
+
+  WRITE(*, *) ">>> Saving benchmark color, ngrad."
+  CALL save_benchmark_color_groupped_by_routine("routine_ngrad1", t_gather1 + t_grad1 + t_scale1 + t_scatter1)
+  CALL save_benchmark_color_groupped_by_routine("routine_ngrad2", t_gather1 + t_grad1 + t_scale1 + t_scatter1)
+  CALL save_benchmark_color_groupped_by_routine("routine_ngrad3", t_gather3 + t_grad3 + t_scale3 + t_scatter3)
+  CALL save_benchmark_color_groupped_by_routine("routine_ngrad4", t_gather4 + t_grad4 + t_scale4 + t_scatter4)
 
   CALL finalisation (grid)
 

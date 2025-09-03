@@ -1,48 +1,51 @@
 MODULE mod_save_values
-
 IMPLICIT NONE
-
 CONTAINS
+  SUBROUTINE save_benchmark_color_groupped_by_routine_color(label, color, T1, T2, T3, T4)
+    CHARACTER(len=*), INTENT(IN) :: label
+    INTEGER, INTENT(IN) :: color
+    DOUBLE PRECISION, DIMENSION(:), INTENT(IN) :: T1(:), T2(:), T3(:), T4(:)
+    CHARACTER(len=120) :: filename
+    INTEGER :: unit
 
-  SUBROUTINE save_values (type_test, nb_char_type_test, n_test, tw, twspe, tpres, ttemp, tgath, tgrad, tscal, tscat, tcons)
-    DOUBLE PRECISION, INTENT(IN) :: tgath, tgrad, tscal, tscat, tw, twspe, ttemp, tpres, tcons
-    CHARACTER (len = 8), INTENT(IN) :: type_test
-    INTEGER, INTENT(IN) :: nb_char_type_test, n_test
-    
-    CHARACTER (len = 18), PARAMETER :: right_path = "../../results/"
-    CHARACTER (len = 4) :: number_test
-    CHARACTER (len = 4), PARAMETER :: endcsv = ".csv"
+    filename = "../../results/benchmark_color_" // TRIM(ADJUSTL(label)) // "_naive.txt"
+    unit = 20
 
-    INTEGER :: uniti, length_number_test
-    
-    IF (n_test > 999) THEN
-      WRITE (number_test, '(1I4)') n_test
-      length_number_test = 4
-    ELSE IF (n_test > 99) THEN
-      WRITE (number_test, '(1I3)') n_test
-      length_number_test = 3
-    ELSE IF (n_test > 9) THEN
-      WRITE (number_test, '(1I2)') n_test
-      length_number_test = 2
-    ELSE
-      WRITE (number_test, '(1I1)') n_test
-      length_number_test = 1
-    END IF
+    OPEN(unit=unit, file=filename, status="replace", action="write")
+    WRITE(unit, *) "# Benchmark color groupped by: ", TRIM(label)
+    WRITE(unit, *) " "
 
-    OPEN (newunit=uniti, file=right_path//type_test(:nb_char_type_test)//number_test(:length_number_test)//endcsv)
+    WRITE(unit,'(I0,1X,ES20.12)') 1, T1(color)
+    WRITE(unit,'(I0,1X,ES20.12)') 2, T2(color)
+    WRITE(unit,'(I0,1X,ES20.12)') 3, T3(color)
+    WRITE(unit,'(I0,1X,ES20.12)') 4, T4(color)
 
-    WRITE(uniti, *) tw
-    WRITE(uniti, *) twspe
-    WRITE(uniti, *) tpres
-    WRITE(uniti, *) ttemp
-    WRITE(uniti, *) tgath
-    WRITE(uniti, *) tgrad
-    WRITE(uniti, *) tscal
-    WRITE(uniti, *) tscat
-    WRITE(uniti, *) tcons
+    CLOSE(unit)
+  END SUBROUTINE save_benchmark_color_groupped_by_routine_color
 
-    CLOSE (uniti)
 
-  END SUBROUTINE
+  SUBROUTINE save_benchmark_color_groupped_by_routine(label, T)
+    ! IN/OUT.
+    CHARACTER(len=*), INTENT(IN) :: label
+    DOUBLE PRECISION, DIMENSION(:), INTENT(IN) :: T
+    ! LOCAL.
+    CHARACTER(len=120) :: filename
+    INTEGER :: k, unit
+
+    filename = "../../results/benchmark_color_" // TRIM(ADJUSTL(label)) // "_naive.txt"
+    unit = 20
+
+    OPEN(unit=unit, file=filename, status="replace")
+    WRITE(unit, *) "# Benchmark color groupped by: ", TRIM(label)
+    WRITE(unit, *) " "
+
+    DO k = 1, SIZE(T)
+      WRITE(unit,'(I0,1X,ES20.12)') k, T(k)
+    END DO
+
+    CLOSE(unit)
+  END SUBROUTINE save_benchmark_color_groupped_by_routine
+
+
 
 END MODULE mod_save_values

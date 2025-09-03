@@ -355,10 +355,10 @@ PROGRAM test
     CALL save_benchmark_color_groupped_by_routine("routine_scatter_ngrad4", t_scatter4)
 
     WRITE(*, *) ">>> Saving benchmark color, ngrad."
-    CALL save_benchmark_color_groupped_by_routine("ngrad1", t_gather1 + t_grad1 + t_scale1 + t_scatter1)
-    CALL save_benchmark_color_groupped_by_routine("ngrad2", t_gather1 + t_grad1 + t_scale1 + t_scatter1)
-    CALL save_benchmark_color_groupped_by_routine("ngrad3", t_gather3 + t_grad3 + t_scale3 + t_scatter3)
-    CALL save_benchmark_color_groupped_by_routine("ngrad4", t_gather4 + t_grad4 + t_scale4 + t_scatter4)
+    CALL save_benchmark_color_groupped_by_routine("routine_ngrad1", t_gather1 + t_grad1 + t_scale1 + t_scatter1)
+    CALL save_benchmark_color_groupped_by_routine("routine_ngrad2", t_gather1 + t_grad1 + t_scale1 + t_scatter1)
+    CALL save_benchmark_color_groupped_by_routine("routine_ngrad3", t_gather3 + t_grad3 + t_scale3 + t_scatter3)
+    CALL save_benchmark_color_groupped_by_routine("routine_ngrad4", t_gather4 + t_grad4 + t_scale4 + t_scatter4)
 
     CALL finalisation (grid)
   END DO

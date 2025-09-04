@@ -38,7 +38,7 @@ SUBROUTINE scatter (nel, nval, neq, ndim, nobj, iscatter, ielob, zel, z)
 !***********************************************************************
 !
   USE mod_param_defs
-  USE mod_input_param_defs, ONLY: nw_scat,vl_scat
+  USE mod_input_param_defs, ONLY: nw_scat, vl_scat
 
   IMPLICIT NONE
 
@@ -53,7 +53,7 @@ SUBROUTINE scatter (nel, nval, neq, ndim, nobj, iscatter, ielob, zel, z)
 
   nproduct = neq * ndim
 
-  !$ACC PARALLEL LOOP COLLAPSE(3) PRESENT (z, zel, ielob)
+  !$ACC PARALLEL LOOP COLLAPSE(3) PRESENT (z, zel, ielob) NUM_WORKERS(nw_scat) VECTOR_LENGTH(vl_scat)
   DO n=1, nel
     DO no=1, nobj
       DO k=1, nproduct

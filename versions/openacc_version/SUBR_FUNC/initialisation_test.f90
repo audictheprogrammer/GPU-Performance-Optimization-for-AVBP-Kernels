@@ -14,20 +14,16 @@ SUBROUTINE initialisation_test (n_test)
   CASE DEFAULT
     data_dir = "1000000/"
     data_dir_size = 8
-    vl_gath = 32
-    vl_grad = 64
-    vl_scal = 1024
-    vl_scat = 32
+
+    ! Setting parameters: num_workers and vector_length.
     nw_gath = 8
+    vl_gath = 32
     nw_grad = 1
+    vl_grad = 64
     nw_scal = 1
+    vl_scal = 1024
     nw_scat = 2
+    vl_scat = 128
   END SELECT
-
-  tgath = zerod
-  tgrad = zerod
-  tscal = zerod
-  tscat = zerod
-
 
 END SUBROUTINE initialisation_test

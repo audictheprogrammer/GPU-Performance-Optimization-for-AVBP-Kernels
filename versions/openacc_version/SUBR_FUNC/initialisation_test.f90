@@ -17,7 +17,7 @@ SUBROUTINE initialisation_test (n_test)
     vl_gath = 32
     vl_grad = 64
     vl_scal = 1024
-    vl_scat = 32
+    vl_scat = 128
     nw_gath = 8
     nw_grad = 1
     nw_scal = 1

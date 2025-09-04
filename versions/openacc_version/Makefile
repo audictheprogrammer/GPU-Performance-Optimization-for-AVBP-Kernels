@@ -2,6 +2,8 @@ INV=-byteswapio
 INFO=-Minfo=accel
 DEBUG=
 COMPILE=mpif90 -acc -lnvhpcwrapnvtx $(INFO) -O3 $(INV) $(DEBUG)
+# COMPILE=mpif90 -acc -gpu=cc80,ptxinfo,keep -lnvhpcwrapnvtx $(INFO) -O3 $(INV) $(DEBUG)
+
 PREPROC=-cpp
 
 # LINK

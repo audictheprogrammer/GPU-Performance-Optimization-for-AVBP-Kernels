@@ -1,10 +1,10 @@
 #!/bin/bash
-#SBATCH --job-name=COLORING_NCU_REPEAT10
+#SBATCH --job-name=NCU_COLORING_NAIVE
 #SBATCH --output=output_%j.txt
 #SBATCH --error=error_%j.txt
-#SBATCH --partition=rome
+#SBATCH --partition=gpua30
 #SBATCH --gres=gpu:01
-#SBATCH --time=16:00:00
+#SBATCH --time=6:00:00
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
 
@@ -23,4 +23,4 @@ make
 echo "Compilation finished at $(date)"
 
 # Run executable
-ncu -o ncu_coloring_ngrad_repeat10 ./exe_NV > ncu_coloring_ngrad_repeat10.txt
+ncu -o ncu_benchmark_color_naive_approach ./exe_NV > ncu_benchmark_color_naive_approach.txt

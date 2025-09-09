@@ -25,7 +25,12 @@ PROGRAM test
   CHARACTER (len = 32) :: arg
   INTEGER :: nb_test, uniti, nb_iter, i, debug_mode = 0
   CHARACTER (len = 256) :: type_test
-
+  ! Saving/Reading/Checking gradient results.
+  INTEGER :: dims3D(3)
+  INTEGER :: dims2D(2)
+  REAL(pr), ALLOCATABLE :: tmp1(:,:,:)
+  REAL(pr), ALLOCATABLE :: tmp2(:,:,:)
+  LOGICAL, PARAMETER :: SAVE_GRADIENT_RESULTS = .FALSE.
   ! For cell-coloring variables.
   INTEGER(KIND=4), ALLOCATABLE :: cell_neighbors(:), cell_color(:), colored_cells(:), cell_neighbors_offset(:), colored_cells_offset(:)
   INTEGER, ALLOCATABLE :: dims_read(:)
@@ -381,6 +386,43 @@ PROGRAM test
   WRITE(6, *) "============================================================="
   WRITE(6, *) "    "
   WRITE(6, *) "    "
+
+    ! Checking gradient results.
+    !$ACC UPDATE HOST (grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
+    WRITE(*,'(A)') ">>> Checking gradient results ..."
+
+    ! --- grad_w (3D)
+    dims3D(1) = SIZE(grid%data_n%grad_w, 1)
+    dims3D(2) = SIZE(grid%data_n%grad_w, 2)
+    dims3D(3) = SIZE(grid%data_n%grad_w, 3)
+    IF (SAVE_GRADIENT_RESULTS) CALL dump_real_array(3, dims3D, grid%data_n%grad_w, 'grad_w')
+    CALL check_real_array(grid%data_n%grad_w, 'grad_w')
+
+    ! --- grad_w_spec (3D)
+    dims3D(1) = SIZE(grid%data_n%grad_w_spec, 1)
+    dims3D(2) = SIZE(grid%data_n%grad_w_spec, 2)
+    dims3D(3) = SIZE(grid%data_n%grad_w_spec, 3)
+    IF (SAVE_GRADIENT_RESULTS) CALL dump_real_array(3, dims3D, grid%data_n%grad_w_spec, 'grad_w_spec')
+    CALL check_real_array(grid%data_n%grad_w_spec, 'grad_w_spec')
+
+    ! --- grad_pressure (2D)
+    dims2D(1) = SIZE(grid%data_n%grad_pressure, 1)
+    dims2D(2) = SIZE(grid%data_n%grad_pressure, 2)
+    ALLOCATE(tmp1(dims2D(1), dims2D(2), 1))
+    tmp1(:,:,1) = grid%data_n%grad_pressure
+    IF (SAVE_GRADIENT_RESULTS) CALL dump_real_array(2, dims2D, tmp1, 'grad_pressure')
+    CALL check_real_array(tmp1, 'grad_pressure')
+    DEALLOCATE(tmp1)
+
+    ! --- grad_temperature (2D)
+    dims2D(1) = SIZE(grid%data_n%grad_temperature, 1)
+    dims2D(2) = SIZE(grid%data_n%grad_temperature, 2)
+    ALLOCATE(tmp2(dims2D(1), dims2D(2), 1))
+    tmp2(:,:,1) = grid%data_n%grad_temperature
+    IF (SAVE_GRADIENT_RESULTS) CALL dump_real_array(2, dims2D, tmp2, 'grad_temperature')
+    CALL check_real_array(tmp2, 'grad_temperature')
+    DEALLOCATE(tmp2)
+
 
   ! Saving benchmark color results.
   WRITE(*, *) ">>> Saving benchmark color, groupped by color."

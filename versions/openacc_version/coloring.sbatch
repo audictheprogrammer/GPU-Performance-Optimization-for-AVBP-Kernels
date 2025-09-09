@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=NCU_COLORING_NAIVE
+#SBATCH --job-name=NCU_ACC_LOOP_V3
 #SBATCH --output=output_%j.txt
 #SBATCH --error=error_%j.txt
 #SBATCH --partition=gpua30
@@ -23,4 +23,5 @@ make
 echo "Compilation finished at $(date)"
 
 # Run executable
-ncu -o ncu_benchmark_color_naive_approach ./exe_NV > ncu_benchmark_color_naive_approach.txt
+# ncu --set full -f -o ncu_benchmark_acc_loop_v3 ./exe_NV > ncu_benchmark_acc_loop_v3.txt
+nsys profile --force-overwrite true -o nsys_benchmark_acc_loop_v3 ./exe_NV > nsys_benchmark_acc_loop_v3.txt

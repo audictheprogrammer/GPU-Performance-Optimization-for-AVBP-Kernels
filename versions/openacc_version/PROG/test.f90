@@ -3,9 +3,10 @@ PROGRAM test
   USE mod_param_defs
   USE mod_input_param_defs, ONLY : tgath, tgrad, tscal, tscat
   USE mod_readers, ONLY: check_grid, check_file_for_after, check_grid_after_ngrad, check_grid_after_cons_tens
-  USE mod_grid, ONLY: grid_t
+  USE mod_grid, ONLY: grid_t, pr
   USE mod_ngrad, ONLY: ngrad
   USE mod_save_values
+  USE mod_dump
   USE MPI, ONLY : MPI_WTIME
   USE NVTX
  
@@ -20,11 +21,18 @@ PROGRAM test
   DOUBLE PRECISION :: t_grad1(1:48), t_grad2(1:48), t_grad3(1:48), t_grad4(1:48)
   DOUBLE PRECISION :: t_scale1(1:48), t_scale2(1:48), t_scale3(1:48), t_scale4(1:48)
   DOUBLE PRECISION :: t_scatter1(1:48), t_scatter2(1:48), t_scatter3(1:48), t_scatter4(1:48)
-  INTEGER, PARAMETER :: NB_TEST_MAX = 1, ITER_MAX = 25
+  INTEGER, PARAMETER :: NB_TEST_MAX = 1, ITER_MAX = 1
   CHARACTER(len = 32) :: arg
   INTEGER :: nb_test, uniti, nb_iter, argc, i, debug_mode = 0
   CHARACTER (len = 256) :: type_test
-  LOGICAL, PARAMETER :: BENCHMARK_FIRST_3_COLORS = .TRUE.
+  ! Saving/Reading/Checking gradient results.
+  INTEGER :: dims3D(3)
+  INTEGER :: dims2D(2)
+  REAL(pr), ALLOCATABLE :: tmp1(:,:,:)
+  REAL(pr), ALLOCATABLE :: tmp2(:,:,:)
+  ! Parameters.
+  LOGICAL, PARAMETER :: SAVE_GRADIENT_RESULTS = .FALSE.
+  LOGICAL, PARAMETER :: BENCHMARK_FIRST_3_COLORS = .FALSE.
 
   ! User input.
     DO i = 1, COMMAND_ARGUMENT_COUNT()
@@ -296,6 +304,42 @@ PROGRAM test
     WRITE (6, *) "============================================================="
     WRITE (6, *) "    "
     WRITE (6, *) "    "
+
+    ! Checking gradient results.
+    !$ACC UPDATE HOST (grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
+    WRITE(*,'(A)') ">>> Checking gradient results ..."
+
+    ! --- grad_w (3D)
+    dims3D(1) = SIZE(grid%data_n%grad_w, 1)
+    dims3D(2) = SIZE(grid%data_n%grad_w, 2)
+    dims3D(3) = SIZE(grid%data_n%grad_w, 3)
+    IF (SAVE_GRADIENT_RESULTS) CALL dump_real_array(3, dims3D, grid%data_n%grad_w, 'grad_w')
+    CALL check_real_array(grid%data_n%grad_w, 'grad_w')
+
+    ! --- grad_w_spec (3D)
+    dims3D(1) = SIZE(grid%data_n%grad_w_spec, 1)
+    dims3D(2) = SIZE(grid%data_n%grad_w_spec, 2)
+    dims3D(3) = SIZE(grid%data_n%grad_w_spec, 3)
+    IF (SAVE_GRADIENT_RESULTS) CALL dump_real_array(3, dims3D, grid%data_n%grad_w_spec, 'grad_w_spec')
+    CALL check_real_array(grid%data_n%grad_w_spec, 'grad_w_spec')
+
+    ! --- grad_pressure (2D)
+    dims2D(1) = SIZE(grid%data_n%grad_pressure, 1)
+    dims2D(2) = SIZE(grid%data_n%grad_pressure, 2)
+    ALLOCATE(tmp1(dims2D(1), dims2D(2), 1))
+    tmp1(:,:,1) = grid%data_n%grad_pressure
+    IF (SAVE_GRADIENT_RESULTS) CALL dump_real_array(2, dims2D, tmp1, 'grad_pressure')
+    CALL check_real_array(tmp1, 'grad_pressure')
+    DEALLOCATE(tmp1)
+
+    ! --- grad_temperature (2D)
+    dims2D(1) = SIZE(grid%data_n%grad_temperature, 1)
+    dims2D(2) = SIZE(grid%data_n%grad_temperature, 2)
+    ALLOCATE(tmp2(dims2D(1), dims2D(2), 1))
+    tmp2(:,:,1) = grid%data_n%grad_temperature
+    IF (SAVE_GRADIENT_RESULTS) CALL dump_real_array(2, dims2D, tmp2, 'grad_temperature')
+    CALL check_real_array(tmp2, 'grad_temperature')
+    DEALLOCATE(tmp2)
 
     ! Saving benchmark color results.
     IF (BENCHMARK_FIRST_3_COLORS == .TRUE.) THEN

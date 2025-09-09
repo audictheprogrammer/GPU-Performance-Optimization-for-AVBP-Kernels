@@ -13,7 +13,7 @@ test : test.o
 
 # PROGRAM
 
-test.o : PROG/test.f90 mod_readers.o mod_grid.o mod_ngrad.o mod_input_param_defs.o initialisation_test.o initialisation.o cons_tens.o finalisation.o mod_save_values.o
+test.o : PROG/test.f90 mod_readers.o mod_grid.o mod_ngrad.o mod_input_param_defs.o initialisation_test.o initialisation.o cons_tens.o finalisation.o mod_save_values.o mod_dump.o
 	$(COMPILE) -c PROG/test.f90
 
 # MODULES

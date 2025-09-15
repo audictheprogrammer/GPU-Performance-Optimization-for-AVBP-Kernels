@@ -2,7 +2,7 @@ SUBROUTINE initialisation_test (n_test)
 
   USE mod_param_defs
   USE mod_readers,          ONLY: data_dir, data_dir_size
-  USE mod_input_param_defs, ONLY : tngrad, nw, vl
+  USE mod_input_param_defs, ONLY : nw, vl
 
   IMPLICIT NONE
 
@@ -25,7 +25,5 @@ SUBROUTINE initialisation_test (n_test)
     nw = 1
     vl = 128
   END SELECT
-
-  tngrad = zerod
 
 END SUBROUTINE initialisation_test

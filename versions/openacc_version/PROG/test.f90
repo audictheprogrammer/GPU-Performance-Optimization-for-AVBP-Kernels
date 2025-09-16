@@ -16,7 +16,7 @@ PROGRAM test
   INTEGER :: kgroup, nvert, ng1, ng2, ng3, nglen
   DOUBLE PRECISION :: t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t1prec, t2prec, t3prec, t4prec, t5prec, t6prec
   DOUBLE PRECISION :: t7prec, t8prec, t9prec, t10prec, tgathprec, tgradprec, tscalprec, tscatprec
-  DOUBLE PRECISION :: t_ngrad1, t_ngrad2, t_ngrad3, t_ngrad4, t_cons_tens
+  DOUBLE PRECISION :: t_ngrad1, t_ngrad2, t_ngrad3, t_ngrad4, tcons_tens, tfullngrad
   DOUBLE PRECISION :: t_gather1(1:48), t_gather2(1:48), t_gather3(1:48), t_gather4(1:48)
   DOUBLE PRECISION :: t_grad1(1:48), t_grad2(1:48), t_grad3(1:48), t_grad4(1:48)
   DOUBLE PRECISION :: t_scale1(1:48), t_scale2(1:48), t_scale3(1:48), t_scale4(1:48)
@@ -50,16 +50,24 @@ PROGRAM test
 
     CALL initialisation_test(nb_test)
 
-    t1=zerod
-    t2=zerod
-    t3=zerod
-    t4=zerod
-    t5=zerod
-    t6=zerod
-    t7=zerod
-    t8=zerod
-    t9=zerod
-    t10=zerod
+    t1  = zerod
+    t2  = zerod
+    t3  = zerod
+    t4  = zerod
+    t5  = zerod
+    t6  = zerod
+    t7  = zerod
+    t8  = zerod
+    t9  = zerod
+    t10 = zerod
+    
+    tfullngrad = zerod
+    tcons_tens = zerod
+
+    t_ngrad1 = zerod
+    t_ngrad2 = zerod
+    t_ngrad3 = zerod
+    t_ngrad4 = zerod
 
     DO nb_iter=1, ITER_MAX
       IF (nb_iter == 6) THEN
@@ -78,12 +86,13 @@ PROGRAM test
         tscal = zerod
         tscat = zerod
 
+        tfullngrad = zerod
+        tcons_tens = zerod
+
         t_ngrad1 = zerod
         t_ngrad2 = zerod
         t_ngrad3 = zerod
         t_ngrad4 = zerod
-        
-        t_cons_tens = zerod
 
         t_gather1(:) = zerod
         t_gather2(:) = zerod
@@ -214,6 +223,7 @@ PROGRAM test
       CALL nvtxEndRange
       t8 = MPI_WTIME
       t_ngrad4 = t_ngrad4 + (t8-t7)
+      tfullngrad = tfullngrad + (t8-t1)
 
       IF (DEBUG_MODE > 0) THEN
         !$ACC UPDATE SELF (grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
@@ -230,7 +240,7 @@ PROGRAM test
 
       CALL nvtxEndRange
       t10 = MPI_WTIME
-      t_cons_tens = t_cons_tens + (t10-t9)
+      tcons_tens = tcons_tens + (t10-t9)
 
       IF (DEBUG_MODE > 0) THEN
         !$ACC UPDATE SELF (grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
@@ -245,12 +255,13 @@ PROGRAM test
     tscal = tscal / (ITER_MAX - 5)
     tscat = tscat / (ITER_MAX - 5)
 
+    tfullngrad = tfullngrad / (ITER_MAX - 5)
+    tcons_tens = tcons_tens / (ITER_MAX - 5)
+
     t_ngrad1 = t_ngrad1 / (ITER_MAX - 5)
     t_ngrad2 = t_ngrad2 / (ITER_MAX - 5)
     t_ngrad3 = t_ngrad3 / (ITER_MAX - 5)
     t_ngrad4 = t_ngrad4 / (ITER_MAX - 5)
-
-    t_cons_tens = t_cons_tens / (ITER_MAX - 5)
 
     t_gather1(:) = t_gather1(:) / (ITER_MAX - 5)
     t_gather2(:) = t_gather2(:) / (ITER_MAX - 5)
@@ -281,8 +292,10 @@ PROGRAM test
     WRITE (6, *) "    "
     WRITE (6, *) "ITER MAX - 5 : ", ITER_MAX - 5
 
-    WRITE(6, *) "Time full ngrad  :", t_ngrad1 + t_ngrad2 + t_ngrad3 + t_ngrad4
-    WRITE(6, *) "Time cons_tens   :", t_cons_tens
+    WRITE(6, *) "Time total  :", tfullngrad + tcons_tens
+    WRITE(6, *) "    "
+    WRITE(6, *) "Time full ngrad  :", tfullngrad
+    WRITE(6, *) "Time cons_tens   :", tcons_tens
     WRITE(6, *) "    "
     WRITE(6, *) "Time ngrad1      :", t_ngrad1
     WRITE(6, *) "Time ngrad2      :", t_ngrad2

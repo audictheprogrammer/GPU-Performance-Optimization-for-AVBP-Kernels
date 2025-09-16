@@ -52,7 +52,7 @@ MODULE mod_ngrad
 
 
     USE mod_grid, ONLY: grid_t
-    USE mod_input_param_defs, ONLY : tngrad, nw, vl
+    USE mod_input_param_defs, ONLY : nw, vl
     USE MPI, ONLY : MPI_WTIME
 
     IMPLICIT NONE
@@ -67,7 +67,6 @@ MODULE mod_ngrad
     REAL(pr), INTENT(OUT) :: grad_array(1:grid%nnode * n_eq * grid%ndim)
 
     ! LOCAL
-    DOUBLE PRECISION :: t1, t2
     REAL(pr) :: scale1
     REAL(pr), DIMENSION(1:nglen) :: volc
     INTEGER :: n, no, k, nv
@@ -75,7 +74,6 @@ MODULE mod_ngrad
     REAL(pr) :: sumx, sumy, sumz
     REAL(pr) :: volinv
 
-    t1 = MPI_WTIME
     scale1 = one / nvert
     !$ACC PARALLEL LOOP COLLAPSE(2) GANG VECTOR PRESENT(array, array_c_nv, ielno, snc, grad_array_c, grad_array) PRIVATE(ipoint, sumx, sumy, sumz)
     DO n=1, nglen
@@ -124,10 +122,6 @@ MODULE mod_ngrad
       END DO
     END DO
     !$ACC END PARALLEL
-
-    t2 = MPI_WTIME
-    tngrad = tngrad + t2 - t1
-
 
   END SUBROUTINE ngrad
 

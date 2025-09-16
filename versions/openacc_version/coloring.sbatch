@@ -23,4 +23,4 @@ make
 echo "Compilation finished at $(date)"
 
 # Run executable
-ncu -o ncu_benchmark_color_naive_approach ./exe_NV > ncu_benchmark_color_naive_approach.txt
+ncu --set full -f -o ncu_benchmark_color_naive_approach ./exe_NV > ncu_benchmark_color_naive_approach.txt

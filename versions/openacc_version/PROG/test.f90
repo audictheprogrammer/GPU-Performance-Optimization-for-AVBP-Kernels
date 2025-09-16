@@ -21,7 +21,7 @@ PROGRAM test
   DOUBLE PRECISION :: t_grad1(1:48), t_grad2(1:48), t_grad3(1:48), t_grad4(1:48)
   DOUBLE PRECISION :: t_scale1(1:48), t_scale2(1:48), t_scale3(1:48), t_scale4(1:48)
   DOUBLE PRECISION :: t_scatter1(1:48), t_scatter2(1:48), t_scatter3(1:48), t_scatter4(1:48)
-  INTEGER, PARAMETER :: NB_TEST_MAX = 1, ITER_MAX = 1
+  INTEGER, PARAMETER :: NB_TEST_MAX = 1, ITER_MAX = 25
   CHARACTER(len = 32) :: arg
   INTEGER :: nb_test, uniti, nb_iter, argc, i, debug_mode = 0
   CHARACTER (len = 256) :: type_test
@@ -128,10 +128,6 @@ PROGRAM test
       t8    = zerod
       t9    = zerod
       t10   = zerod
-      tgath = zerod
-      tgrad = zerod
-      tscal = zerod
-      tscat = zerod
 
       IF (debug_mode > 0 .AND. nb_iter == 1) THEN
         CALL check_grid (grid, debug_mode)

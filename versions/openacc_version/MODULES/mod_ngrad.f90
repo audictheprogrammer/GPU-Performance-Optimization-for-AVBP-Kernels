@@ -68,46 +68,34 @@ MODULE mod_ngrad
 
     ! LOCAL
     REAL(pr) :: scale1
-    REAL(pr), DIMENSION(1:nglen) :: volc
     INTEGER :: n, no, k, nv
     INTEGER :: ipoint
-    REAL(pr) :: sumx, sumy, sumz
-    REAL(pr) :: volinv
+    REAL(pr) :: sum
 
     scale1 = one / nvert
-    !$ACC PARALLEL LOOP COLLAPSE(2) GANG VECTOR PRESENT(array, array_c_nv, ielno, snc, grad_array_c, grad_array) PRIVATE(ipoint, sumx, sumy, sumz)
+    !$ACC PARALLEL LOOP COLLAPSE(3) PRESENT(array, array_c_nv, ielno, snc, grad_array_c, grad_array) PRIVATE(ipoint, sum)
     DO n=1, nglen
+      DO no=1, grid%ndim
+        DO k=1, n_eq
 
-      DO k=1, n_eq
-        sumx = zero
-        sumy = zero
-        sumz = zero
-        
-        ! Gradient
-        !$ACC LOOP SEQ
-        DO nv=1, nvert
-          ipoint = ielno(nv + (n-1) * nvert)
-          sumx = sumx - array(k, ipoint) * snc(1, nv, n)
-          sumy = sumy - array(k, ipoint) * snc(2, nv, n)
-          sumz = sumz - array(k, ipoint) * snc(3, nv, n)
+          ! Gather + Gradient + Scale
+          sum = zero
+          !$ACC LOOP SEQ
+          DO nv=1, nvert
+            ipoint = ielno(nv + (n-1) * nvert)
+            sum = sum - array(k, ipoint) * snc(no, nv, n)
+          END DO
+          grad_array_c(k + (no-1) * n_eq + (n-1) * n_eq * grid%ndim) = third * sum * scale1
+
+          ! Scatter
+          !$ACC LOOP SEQ
+          DO nv=1, nvert
+            ipoint = ielno(nv + (n-1) * nvert)
+            !$ACC ATOMIC
+            grad_array(k + (no-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) = grad_array(k + (no-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) + grad_array_c(k + (no-1) * n_eq + (n-1) * n_eq * grid%ndim)
+          END DO
+          
         END DO
-
-        grad_array_c(k + (1-1) * n_eq + (n-1) * n_eq * grid%ndim) = third * sumx * scale1
-        grad_array_c(k + (2-1) * n_eq + (n-1) * n_eq * grid%ndim) = third * sumy * scale1
-        grad_array_c(k + (3-1) * n_eq + (n-1) * n_eq * grid%ndim) = third * sumz * scale1
-
-        ! Scatter
-        !$ACC LOOP SEQ
-        DO nv=1, nvert
-          ipoint = ielno(nv + (n-1) * nvert)
-          !$ACC ATOMIC
-          grad_array(k + (1-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) = grad_array(k + (1-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) + grad_array_c(k + (1-1) * n_eq + (n-1) * n_eq * grid%ndim)
-          !$ACC ATOMIC
-          grad_array(k + (2-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) = grad_array(k + (2-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) + grad_array_c(k + (2-1) * n_eq + (n-1) * n_eq * grid%ndim)
-          !$ACC ATOMIC
-          grad_array(k + (3-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) = grad_array(k + (3-1) * n_eq + (ipoint - 1) * n_eq * grid%ndim) + grad_array_c(k + (3-1) * n_eq + (n-1) * n_eq * grid%ndim)
-        END DO
-        
       END DO
     END DO
     !$ACC END PARALLEL

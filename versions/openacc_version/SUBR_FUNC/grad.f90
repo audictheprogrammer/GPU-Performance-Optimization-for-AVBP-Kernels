@@ -51,7 +51,7 @@ SUBROUTINE grad (grid, nlcell, neq, nvert, ivol, zc, snc, volc, gradzc)
   REAL(pr) :: sumx, sumy, sumz
   REAL(pr) :: volinv
 
-  !$ACC PARALLEL LOOP COLLAPSE(2) PRESENT (snc, zc, gradzc) PRIVATE(sumx, sumy, sumz)
+  !$ACC PARALLEL LOOP COLLAPSE(2) PRESENT (snc, zc, gradzc) PRIVATE(sumx, sumy, sumz) NUM_WORKERS(nw_grad) VECTOR_LENGTH(vl_grad)
   DO n=1, nlcell
     DO k=1, neq
       sumx = zero

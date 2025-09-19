@@ -2,6 +2,7 @@ SUBROUTINE initialisation_test (n_test)
 
   USE mod_param_defs
   USE mod_readers,          ONLY: data_dir, data_dir_size
+  ! USE mod_input_param_defs, ONLY : tgath, tgrad, tscal, tscat, nw, vl
   USE mod_input_param_defs, ONLY : tgath, tgrad, tscal, tscat, vl_gath, vl_grad, vl_scal, vl_scat, nw_gath, nw_grad, nw_scal, nw_scat
 
   IMPLICIT NONE

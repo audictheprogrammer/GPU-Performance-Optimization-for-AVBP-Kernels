@@ -157,7 +157,7 @@ PROGRAM test
         grid%nglength(3)   = 116914
       END IF
 
-      WRITE (*, *) "NGRAD1"
+      ! WRITE (*, *) "NGRAD1"
       t1 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad")
       DO kgroup=1, grid%ngroup
@@ -173,7 +173,7 @@ PROGRAM test
       t2 = MPI_WTIME
       t_ngrad1 = t_ngrad1 + (t2-t1)
 
-      WRITE (*, *) "NGRAD2"
+      ! WRITE (*, *) "NGRAD2"
       t3 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad")
       
@@ -190,7 +190,7 @@ PROGRAM test
       t4 = MPI_WTIME
       t_ngrad2 = t_ngrad2 + (t4-t3)
 
-      WRITE (*, *) "NGRAD3"
+      ! WRITE (*, *) "NGRAD3"
       t5 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad")
 
@@ -207,7 +207,7 @@ PROGRAM test
       t6 = MPI_WTIME
       t_ngrad3 = t_ngrad3 + (t6-t5)
       
-      WRITE (*, *) "NGRAD4"
+      ! WRITE (*, *) "NGRAD4"
       t7 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad")
       

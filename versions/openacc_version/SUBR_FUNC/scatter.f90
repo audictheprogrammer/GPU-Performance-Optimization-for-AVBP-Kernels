@@ -49,16 +49,18 @@ SUBROUTINE scatter (nel, nval, neq, ndim, nobj, iscatter, ielob, zel, z)
   REAL(pr) :: zel(1:neq*ndim, 1:nel)
 
 ! LOCAL
-  INTEGER :: n, k, no, nproduct
+  INTEGER :: n, k, no, nproduct, ipoint
 
   nproduct = neq * ndim
 
-  !$ACC PARALLEL LOOP COLLAPSE(3) PRESENT (z, zel, ielob) NUM_WORKERS(nw_scat) VECTOR_LENGTH(vl_scat)
+  !$ACC PARALLEL LOOP COLLAPSE(2) PRESENT (z, zel, ielob) PRIVATE(ipoint) NUM_WORKERS(nw_scat) VECTOR_LENGTH(vl_scat)
   DO n=1, nel
     DO no=1, nobj
+      ipoint = ielob(no, n)
+      !$ACC LOOP SEQ
       DO k=1, nproduct
         !$ACC ATOMIC
-        z(k, ielob(no, n)) = z(k, ielob(no, n)) + zel(k, n)
+        z(k, ipoint) = z(k, ipoint) + zel(k, n)
       END DO
 
     END DO

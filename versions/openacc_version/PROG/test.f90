@@ -44,7 +44,7 @@ PROGRAM test
     t9  = zerod
     t10 = zerod
 
-    tfullngrad    = zerod
+    tfullngrad = zerod
     tcons_tens = zerod
 
     tngrad1 = zerod
@@ -65,7 +65,7 @@ PROGRAM test
         t9  = zerod
         t10 = zerod
 
-        tfullngrad    = zerod
+        tfullngrad = zerod
         tcons_tens = zerod
 
         tngrad1 = zerod
@@ -91,6 +91,7 @@ PROGRAM test
         CALL check_file_for_after(debug_mode)
       END IF
 
+      WRITE (*, *) "NGRAD 1"
       t1 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad1")
       DO kgroup=1, grid%ngroup
@@ -105,8 +106,9 @@ PROGRAM test
       t2 = MPI_WTIME
       CALL nvtxEndRange
       tngrad1 = tngrad1 + (t2-t1)
-      CALL nvtxStartRange("Computation of ngrad2")
+      WRITE (*, *) "NGRAD 2"
       t3 = MPI_WTIME
+      CALL nvtxStartRange("Computation of ngrad2")
       
       DO kgroup=1, grid%ngroup
         nvert = grid%nvert_max
@@ -120,8 +122,9 @@ PROGRAM test
       t4 = MPI_WTIME
       CALL nvtxEndRange
       tngrad2 = tngrad2 + (t4-t3)
-      CALL nvtxStartRange("Computation of ngrad3")
+      WRITE (*, *) "NGRAD 3"
       t5 = MPI_WTIME
+      CALL nvtxStartRange("Computation of ngrad3")
       
       DO kgroup=1, grid%ngroup
         nvert = grid%nvert_max
@@ -135,8 +138,9 @@ PROGRAM test
       t6 = MPI_WTIME
       CALL nvtxEndRange
       tngrad3 = tngrad3 + (t6-t5)
-      CALL nvtxStartRange("Computation of ngrad4")
+      WRITE (*, *) "NGRAD 4"
       t7 = MPI_WTIME
+      CALL nvtxStartRange("Computation of ngrad4")
       
       DO kgroup=1, grid%ngroup
         nvert = grid%nvert_max

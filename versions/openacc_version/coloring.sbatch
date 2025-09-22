@@ -25,3 +25,4 @@ echo "Compilation finished at $(date)"
 # Run executable
 ncu --set full -f -o ncu_benchmark_acc_loop_v3 ./exe_NV > ncu_benchmark_acc_loop_v3.txt
 # nsys profile --trace=cuda,openacc,osrt --force-overwrite true -o nsys_benchmark_acc_loop_v3 ./exe_NV > nsys_benchmark_acc_loop_v3.txt
+# ncu --set roofline -f -o ncu_benchmark_acc_loop_v3_roofline ./exe_NV > ncu_benchmark_acc_loop_v3_roofline.txt

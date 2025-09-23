@@ -106,8 +106,8 @@ PROGRAM test
       size_scale1   = (grid%neq * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)) * grid%ndim) * 2
       size_scatter1 = (grid%neq * grid%ndim * grid%nnode) * 2 + (grid%neq * grid%ndim * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) / 2
 
-      iter_gather1  = (grid%neq * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 2
-      iter_grad1    = (grid%neq * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 2 + (grid%neq * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)))
+      iter_gather1  = (grid%neq * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 2.5
+      iter_grad1    = (grid%neq * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 4 + (grid%neq * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 3
       iter_scale1   = (grid%neq * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)) * grid%ndim) * 2
       iter_scatter1 = (grid%neq * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)) * grid%ndim) * 3.5
       
@@ -116,6 +116,7 @@ PROGRAM test
       scale_timer   = zerod
       scatter_timer = zerod
 
+      WRITE (*, *) "NGRAD 1"
       t1 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad")
       DO kgroup=1, grid%ngroup
@@ -153,8 +154,8 @@ PROGRAM test
       size_scale2   = (grid%neqs * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)) * grid%ndim) * 2
       size_scatter2 = (grid%neqs * grid%ndim * grid%nnode) * 2 + (grid%neqs * grid%ndim * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) / 2
 
-      iter_gather2  = (grid%neqs * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)))* 2
-      iter_grad2    = (grid%neqs * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 2 + (grid%neqs * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) 
+      iter_gather2  = (grid%neqs * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 2.5
+      iter_grad2    = (grid%neqs * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 4 + (grid%neqs * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 3
       iter_scale2   = (grid%neqs * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)) * grid%ndim) * 2
       iter_scatter2 = (grid%neqs * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)) * grid%ndim) * 3.5
       
@@ -163,9 +164,9 @@ PROGRAM test
       scale_timer   = zerod
       scatter_timer = zerod
 
+      WRITE (*, *) "NGRAD 2"
       t3 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad")
-      
       DO kgroup=1, grid%ngroup
         nvert = grid%nvert_max
         ng1   = grid%ngbegin(1, kgroup)
@@ -201,8 +202,8 @@ PROGRAM test
       size_scale3   = (1 * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)) * grid%ndim) * 2
       size_scatter3 = (1 * grid%ndim * grid%nnode) * 2 + (1 * grid%ndim * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) / 2
 
-      iter_gather3  = (1 * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)))* 2
-      iter_grad3    = (1 * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 2 + (1 * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) 
+      iter_gather3  = (1 * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 2.5
+      iter_grad3    = (1 * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 4 + (1 * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 3
       iter_scale3   = (1 * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)) * grid%ndim) * 2
       iter_scatter3 = (1 * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)) * grid%ndim) * 3.5
 
@@ -211,8 +212,9 @@ PROGRAM test
       scale_timer   = zerod
       scatter_timer = zerod
 
-      t5 = MPI_WTIME
       
+      WRITE (*, *) "NGRAD 3"
+      t5 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad")
       DO kgroup=1, grid%ngroup
         nvert = grid%nvert_max
@@ -249,8 +251,8 @@ PROGRAM test
       size_scale4   = (1 * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)) * grid%ndim) * 2
       size_scatter4 = (1 * grid%ndim * grid%nnode) * 2 + (1 * grid%ndim * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) / 2
 
-      iter_gather4  = (1 * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)))* 2
-      iter_grad4    = (1 * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 2 + (1 * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) 
+      iter_gather4  = (1 * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 2.5
+      iter_grad4    = (1 * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 4 + (1 * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) * 3
       iter_scale4   = (1 * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)) * grid%ndim) * 2
       iter_scatter4 = (1 * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)) * grid%ndim) * 3.5
       
@@ -259,8 +261,9 @@ PROGRAM test
       scale_timer   = zerod
       scatter_timer = zerod
 
-      t7 = MPI_WTIME
       
+      WRITE (*, *) "NGRAD 4"
+      t7 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad")
       DO kgroup=1, grid%ngroup
         nvert = grid%nvert_max

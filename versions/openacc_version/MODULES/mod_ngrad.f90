@@ -4,7 +4,7 @@
 !     FILE ngrad.f90
 !>    @file    ngrad.f90
 !!    @details Generic routine for calculating nodal gradients 'grad_array' of any array 'array'
-!!             for 'n_eq' equations.
+!!             for 'neq' equations.
 !!    @authors T. Schoenfeld
 !!    @date    ??
 !!    @since   ??
@@ -13,7 +13,7 @@
 !--------------------------------------------------------------------------------------------------
 !     MODULE mod_ngrad
 !>    @details Generic routine for calculating nodal gradients 'grad_array' of any array 'array'
-!!             for 'n_eq' equations.
+!!             for 'neq' equations.
 !!    @authors O. Vermorel
 !!    @date    04-07-2013
 !--------------------------------------------------------------------------------------------------
@@ -35,10 +35,10 @@ MODULE mod_ngrad
 !--------------------------------------------------------------------------------------------------
 !     SUBROUTINE ngrad
 !>    @details Generic routine for calculating nodal gradients 'grad_array' of any array 'array'
-!!             for 'n_eq' equations.
+!!             for 'neq' equations.
 !!    @authors T. Schoenfeld
 !!    @date    ??
-!!    @param [in]  n_eq
+!!    @param [in]  neq
 !!    @param [in]  nvert
 !!    @param [in]  nglen
 !!    @param [in]  ielno
@@ -48,7 +48,7 @@ MODULE mod_ngrad
 !!    @note  The local arrays 'array_c_nv' and 'grad_array_c' are allocated with a fixed size 'ncgroup'
 !!           (=maximum size of a group of cells). They are not reallocated if 'nglen' < 'ncgroup' (last group).
 !--------------------------------------------------------------------------------------------------
-  SUBROUTINE ngrad (grid, n_eq, nvert, nglen, ielno, snc, array, grad_array, gather_timer, grad_timer, scale_timer, scatter_timer)
+  SUBROUTINE ngrad (grid, neq, nvert, nglen, ielno, snc, array, grad_array, gather_timer, grad_timer, scale_timer, scatter_timer)
 
 
     USE mod_grid, ONLY: grid_t
@@ -58,13 +58,13 @@ MODULE mod_ngrad
     IMPLICIT NONE
 !   IN/OUT
     TYPE(grid_t) :: grid
-    INTEGER, INTENT(IN) :: n_eq
+    INTEGER, INTENT(IN) :: neq
     INTEGER, INTENT(IN) :: nvert
     INTEGER, INTENT(IN) :: nglen
     INTEGER, INTENT(IN) :: ielno(1:nglen*nvert)
     REAL(pr), INTENT(IN) :: snc(1:nglen*grid%ndim*nvert)
-    REAL(pr), INTENT(IN) :: array(1:grid%nnode*n_eq)
-    REAL(pr), INTENT(OUT) :: grad_array(1:grid%nnode*n_eq*grid%ndim)
+    REAL(pr), INTENT(IN) :: array(1:grid%nnode*neq)
+    REAL(pr), INTENT(OUT) :: grad_array(1:grid%nnode*neq*grid%ndim)
     REAL(pr), INTENT(INOUT) :: gather_timer, grad_timer, scale_timer, scatter_timer
 
 !   LOCAL
@@ -74,23 +74,23 @@ MODULE mod_ngrad
 
 !   Gather the array from the nodes to the cells
     t1 = MPI_WTIME
-    CALL gather_o (nglen, grid%nnode, n_eq, 1, nvert, 0, ielno, array, array_c_nv, gather_timer)
+    CALL gather_o (nglen, grid%nnode, neq, 1, nvert, 0, ielno, array, array_c_nv, gather_timer)
     t2 = MPI_WTIME
     tgath = tgath + t2 - t1
 
     t1 = MPI_WTIME
-    CALL grad (grid, nglen, n_eq, nvert, 0, array_c_nv, snc, volc, grad_array_c, grad_timer)
+    CALL grad (grid, nglen, neq, nvert, 0, array_c_nv, snc, volc, grad_array_c, grad_timer)
     t2 = MPI_WTIME
     tgrad = tgrad + t2 - t1
     
 !   Scatter cell gradients back to the nodes
     scale1 = one / nvert
     t1 = MPI_WTIME
-    CALL scale (0, nglen*n_eq*grid%ndim, grad_array_c, scale1, scale_timer)
+    CALL scale (0, nglen*neq*grid%ndim, grad_array_c, scale1, scale_timer)
     t2 = MPI_WTIME
     tscal = tscal + t2 - t1
     t1 = MPI_WTIME
-    CALL scatter (nglen, grid%nnode, n_eq, grid%ndim, nvert, 1, ielno, grad_array_c, grad_array, scatter_timer)
+    CALL scatter (nglen, grid%nnode, neq, grid%ndim, nvert, 1, ielno, grad_array_c, grad_array, scatter_timer)
     t2 = MPI_WTIME
     tscat = tscat + t2 - t1
 

@@ -2,14 +2,14 @@
 !     Copyright (c) CERFACS (all rights reserved)
 !     ===============================================================
 
-SUBROUTINE grad (grid, nlcell, neq, nvert, ivol, zc, snc, volc, gradzc, timer)
+SUBROUTINE grad (grid, nglen, neq, nvert, ivol, zc, snc, volc, gradzc, timer)
 !
 !***********************************************************************
 !
 !     Purpose:  Generic routine for calculating element gradients in
 !               physical space.
 !
-!     Input:    The number of cells 'nlcell', equations 'neq',
+!     Input:    The number of cells 'nglen', equations 'neq',
 !               space dimensions 'ndim' and vertices of the
 !               element 'nvert'; a parameter 'ivol' that
 !               determines if we are to divide by the cell
@@ -41,11 +41,11 @@ SUBROUTINE grad (grid, nlcell, neq, nvert, ivol, zc, snc, volc, gradzc, timer)
 
 ! IN/OUT
   TYPE (grid_t) :: grid
-  INTEGER :: nlcell, neq, nvert, ivol
-  REAL(pr), DIMENSION(1:neq, 1:grid%nvert_max, 1:nlcell) :: zc
-  REAL(pr), DIMENSION(1:neq, 1:grid%ndim, 1:nlcell) :: gradzc
-  REAL(pr), DIMENSION(1:grid%ndim, 1:nvert, 1:nlcell) :: snc
-  REAL(pr), DIMENSION(1:nlcell) :: volc
+  INTEGER :: nglen, neq, nvert, ivol
+  REAL(pr), DIMENSION(1:neq, 1:grid%nvert_max, 1:nglen) :: zc
+  REAL(pr), DIMENSION(1:neq, 1:grid%ndim, 1:nglen) :: gradzc
+  REAL(pr), DIMENSION(1:grid%ndim, 1:nvert, 1:nglen) :: snc
+  REAL(pr), DIMENSION(1:nglen) :: volc
   DOUBLE PRECISION :: timer
 
 ! LOCAL
@@ -56,7 +56,7 @@ SUBROUTINE grad (grid, nlcell, neq, nvert, ivol, zc, snc, volc, gradzc, timer)
 
   t1 = MPI_WTIME
   !$ACC PARALLEL LOOP COLLAPSE(2) PRESENT (snc, zc, gradzc) PRIVATE(sumx, sumy, sumz)
-  DO n=1, nlcell
+  DO n=1, nglen
     DO k=1, neq
       sumx = zero
       sumy = zero

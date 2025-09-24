@@ -57,7 +57,6 @@ SUBROUTINE scatter (nel, nval, neq, ndim, nobj, iscatter, ielob, zel, z)
   DO n=1, nel
     DO no=1, nobj
       DO k=1, nproduct
-        !$ACC ATOMIC
         z(k, ielob(no, n)) = z(k, ielob(no, n)) + zel(k, n)
       END DO
     END DO

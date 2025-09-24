@@ -245,6 +245,8 @@ PROGRAM test
     grid%data_n%grad_temperature = 0
     !$ACC UPDATE DEVICE(grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
 
+    nb_color = 3
+
     WRITE(*, *) "-> NGRAD 1"
     t1 = MPI_WTIME()
     CALL nvtxStartRange("Computation of ngrad_1")

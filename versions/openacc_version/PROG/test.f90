@@ -314,6 +314,19 @@ PROGRAM test
     WRITE (6, *) "    "
     WRITE (6, *) "    "
 
+    ! Printing FLOP and MEMOP.
+    WRITE (*, *) ""
+    WRITE(*,'(A)') ">>> Printing the number of FLOP and MEMOP ..."
+    WRITE (*, *) "-> 1SUM FLOP:", 6*(grid%ncell * grid%neq * grid%nvert_max) + 3*(grid%ncell * grid%neq) + (grid%ndim * grid%ncell * grid%neq) + 2*(grid%ndim * grid%neq * grid%ncell) + 0.5*(grid%ndim * grid%neq * grid%ncell)
+    WRITE (*, *) "-> 1SUM MEM:", (grid%neq * grid%ndim * nvert * grid%ncell) * 2.5 + (grid%neq * nvert * grid%ncell) * 4 + (grid%neq * grid%ncell) * 3 + (grid%neq * grid%ncell * grid%ndim) * 2 + (grid%neq * nvert * grid%ncell * grid%ndim) * 3.5
+    WRITE (*, *) "-> 2SUM FLOP:", 6*(grid%ncell * grid%neqs * grid%nvert_max) + 3*(grid%ncell * grid%neqs) + (grid%ndim * grid%ncell * grid%neqs) + 2*(grid%ndim * grid%neqs * grid%ncell) + 0.5*(grid%ndim * grid%neqs * grid%ncell)
+    WRITE (*, *) "-> 2SUM MEM:", (grid%neqs * grid%ndim * nvert * grid%ncell) * 2.5 + (grid%neqs * nvert * grid%ncell) * 4 + (grid%neqs * grid%ncell) * 3 + (grid%neqs * grid%ncell * grid%ndim) * 2 + (grid%neqs * nvert * grid%ncell * grid%ndim) * 3.5
+    WRITE (*, *) "-> 3SUM FLOP:", 6*(grid%ncell * 1 * grid%nvert_max) + 3*(grid%ncell * 1) + (grid%ndim * grid%ncell * 1) + 2*(grid%ndim * 1 * grid%ncell) + 0.5*(grid%ndim * 1 * grid%ncell)
+    WRITE (*, *) "-> 3SUM MEM:", (1 * grid%ndim * nvert * grid%ncell) * 2.5 + (1 * nvert * grid%ncell) * 4 + (1 * grid%ncell) * 3 + (1 * grid%ncell * grid%ndim) * 2 + (1 * nvert * grid%ncell * grid%ndim) * 3.5
+    WRITE (*, *) "-> 4SUM FLOP:", 6*(grid%ncell * 1 * grid%nvert_max) + 3*(grid%ncell * 1) + (grid%ndim * grid%ncell * 1) + 2*(grid%ndim * 1 * grid%ncell) + 0.5*(grid%ndim * 1 * grid%ncell)
+    WRITE (*, *) "-> 4SUM MEM:", (1 * grid%ndim * nvert * grid%ncell) * 2.5 + (1 * nvert * grid%ncell) * 4 + (1 * grid%ncell) * 3 + (1 * grid%ncell * grid%ndim) * 2 + (1 * nvert * grid%ncell * grid%ndim) * 3.5
+    WRITE (*, *) ""
+
     ! Checking gradient results.
     !$ACC UPDATE HOST (grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
     WRITE(*,'(A)') ">>> Checking gradient results ..."

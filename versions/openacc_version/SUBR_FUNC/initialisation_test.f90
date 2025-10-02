@@ -16,13 +16,13 @@ SUBROUTINE initialisation_test (n_test)
     data_dir_size = 8
 
     ! Setting parameters: num_workers and vector_length.
-    nw_gath = 8
-    vl_gath = 32
+    nw_gath = 1
+    vl_gath = 128
     nw_grad = 1
     vl_grad = 64
     nw_scal = 1
-    vl_scal = 1024
-    nw_scat = 2
+    vl_scal = 128
+    nw_scat = 1
     vl_scat = 128
   END SELECT
 

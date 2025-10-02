@@ -106,6 +106,7 @@ PROGRAM test
       t2 = MPI_WTIME
       CALL nvtxEndRange
       tngrad1 = tngrad1 + (t2-t1)
+
       WRITE (*, *) "NGRAD 2"
       t3 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad2")
@@ -122,6 +123,7 @@ PROGRAM test
       t4 = MPI_WTIME
       CALL nvtxEndRange
       tngrad2 = tngrad2 + (t4-t3)
+
       WRITE (*, *) "NGRAD 3"
       t5 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad3")
@@ -138,6 +140,7 @@ PROGRAM test
       t6 = MPI_WTIME
       CALL nvtxEndRange
       tngrad3 = tngrad3 + (t6-t5)
+
       WRITE (*, *) "NGRAD 4"
       t7 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad4")
@@ -179,6 +182,19 @@ PROGRAM test
       END IF
 
     END DO
+
+    ! Printing the number of FLOP and MEMOP.
+    WRITE (*, *) ">>> Printing the number of FLOP and MEMOP ..."
+    WRITE (*, *) "-> 1SUM FLOP:", 3*(grid%ncell * grid%ndim * grid%neq * grid%nvert_max) + 2*(grid%ncell * grid%ndim * grid%neq)
+    WRITE (*, *) "-> 1SUM MEM:", 7*(grid%ncell * grid%ndim * grid%neq * grid%nvert_max) + (grid%ncell * grid%ndim * grid%neq)
+    WRITE (*, *) "-> 2SUM FLOP:", 3*(grid%ncell * grid%ndim * grid%neqs * grid%nvert_max) + 2*(grid%ncell * grid%ndim * grid%neqs)
+    WRITE (*, *) "-> 2SUM MEM:", 7*(grid%ncell * grid%ndim * grid%neqs * grid%nvert_max) + (grid%ncell * grid%ndim * grid%neqs)
+    WRITE (*, *) "-> 3SUM FLOP:", 3*(grid%ncell * grid%ndim * 1 * grid%nvert_max) + 2*(grid%ncell * grid%ndim * 1)
+    WRITE (*, *) "-> 3SUM MEM:", 7*(grid%ncell * grid%ndim * 1 * grid%nvert_max) + (grid%ncell * grid%ndim * 1)
+    WRITE (*, *) "-> 4SUM FLOP:", 3*(grid%ncell * grid%ndim * 1 * grid%nvert_max) + 2*(grid%ncell * grid%ndim * 1)
+    WRITE (*, *) "-> 4SUM MEM:", 7*(grid%ncell * grid%ndim * 1 * grid%nvert_max) + (grid%ncell * grid%ndim * 1)
+    WRITE (*, *) ""
+
     
     WRITE (6, *) "    "
     WRITE (6, *) "    "

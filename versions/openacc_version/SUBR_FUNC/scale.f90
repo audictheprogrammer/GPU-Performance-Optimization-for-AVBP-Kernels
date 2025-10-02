@@ -2,7 +2,7 @@
 !     Copyright (c) CERFACS (all rights reserved)
 !     ===============================================================
 
-SUBROUTINE scale (iparam, nlen, array1, const)
+SUBROUTINE scale (iparam, n, array1, const)
 !
 !***********************************************************************
 !
@@ -16,7 +16,7 @@ SUBROUTINE scale (iparam, nlen, array1, const)
 !
 !     Params :
 !
-!     Input:    The number of elements `nlen' of arrays `array1'
+!     Input:    The number of elements `n' of arrays `array1'
 !               and `array2'; a constant `const'.
 !
 !     Output:   The array of scaled values `array1' or `array2'
@@ -39,15 +39,15 @@ SUBROUTINE scale (iparam, nlen, array1, const)
   IMPLICIT NONE
 
 ! IN/OUT
-  INTEGER :: iparam, nlen
+  INTEGER :: iparam, n
   REAL(pr) :: const
-  REAL(pr), DIMENSION(1:nlen) :: array1
+  REAL(pr), DIMENSION(1:n) :: array1
 
 ! LOCAL
   INTEGER :: n
 
   !$ACC PARALLEL LOOP PRESENT(array1) NUM_WORKERS(nw_scal) VECTOR_LENGTH(vl_scal)
-  DO n=1, nlen
+  DO n=1, n
     array1(n) = array1(n) * const
   END DO
 

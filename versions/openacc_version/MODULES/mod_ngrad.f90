@@ -90,7 +90,7 @@ MODULE mod_ngrad
   ! Scatter cell gradients back to the nodes
     scale1 = one / nvert
     t1 = MPI_WTIME
-    CALL scale (0, nglen*n_eq * grid%ndim, grad_array_c, scale1)
+    CALL scale (0, nglen * n_eq * grid%ndim, grad_array_c, scale1)
     t2 = MPI_WTIME
     tscal = tscal + (t2-t1)
     t_scale(color) = t_scale(color) + (t2-t1)

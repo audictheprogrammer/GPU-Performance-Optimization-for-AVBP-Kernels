@@ -2,7 +2,7 @@
 !     Copyright (c) CERFACS (all rights reserved)
 !     ===============================================================
 
-SUBROUTINE scatter (nel, nval, neq, ndim, nobj, iscatter, ielob, zel, z)
+SUBROUTINE scatter (nglen, nval, neq, ndim, nobj, iscatter, ielob, zel, z)
 !
 !***********************************************************************
 !
@@ -10,7 +10,7 @@ SUBROUTINE scatter (nel, nval, neq, ndim, nobj, iscatter, ielob, zel, z)
 !               of a single tensor values from each generalized
 !               element.
 !
-!     Input:    The number of generalized elements `nel',
+!     Input:    The number of generalized elements `nglen',
 !               tensors `nval', equations `neq', space
 !               dimensions `ndim' and vertices of the
 !               element `nobj'; a parameter `iscatter' that
@@ -25,9 +25,9 @@ SUBROUTINE scatter (nel, nval, neq, ndim, nobj, iscatter, ielob, zel, z)
 !
 !     Local:    ---
 !
-!     Notes:    The tensors zel(1:nel,1:neq,1:ndim) and
+!     Notes:    The tensors zel(1:nglen,1:neq,1:ndim) and
 !               z(1:nval,1:neq,1:ndim) are stored locally as
-!               zel(1:nel,1:neq*ndim) and z(1:nval,1:neq*ndim).
+!               zel(1:nglen,1:neq*ndim) and z(1:nval,1:neq*ndim).
 !
 !     Authors:  M. Rudgyard  P. Buirey
 !
@@ -43,10 +43,10 @@ SUBROUTINE scatter (nel, nval, neq, ndim, nobj, iscatter, ielob, zel, z)
   IMPLICIT NONE
 
 ! IN/OUT
-  INTEGER :: nel, nval, neq, ndim, nobj, iscatter
-  INTEGER :: ielob(1:nobj, 1:nel)
+  INTEGER :: nglen, nval, neq, ndim, nobj, iscatter
+  INTEGER :: ielob(1:nobj, 1:nglen)
   REAL(pr) :: z(1:neq*ndim, 1:nval)
-  REAL(pr) :: zel(1:neq*ndim, 1:nel)
+  REAL(pr) :: zel(1:neq*ndim, 1:nglen)
 
 ! LOCAL
   INTEGER :: n, k, no, nproduct
@@ -54,7 +54,7 @@ SUBROUTINE scatter (nel, nval, neq, ndim, nobj, iscatter, ielob, zel, z)
   nproduct = neq * ndim
 
   !$ACC PARALLEL LOOP COLLAPSE(3) PRESENT (z, zel, ielob) NUM_WORKERS(nw_scat) VECTOR_LENGTH(vl_scat)
-  DO n=1, nel
+  DO n=1, nglen
     DO no=1, nobj
       DO k=1, nproduct
         !$ACC ATOMIC

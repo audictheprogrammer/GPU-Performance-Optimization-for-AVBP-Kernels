@@ -2,15 +2,15 @@
 !     Copyright (c) CERFACS (all rights reserved)
 !     ===============================================================
 
-SUBROUTINE gather_o (nel, nval, neq, ndim, nobj, igather, ielob, z, zobj)
+SUBROUTINE gather_o (nglen, nnode, neq, ndim, nobj, igather, ielob, z, zobj)
 !
 !***********************************************************************
 !
 !     Purpose:  Generic routine for gathering tensor values to the
 !               vertices of a generalized element of `nobj' objects.
 !
-!     Input:    The number of generalized elements `nel',
-!               tensors `nval', equations `neq', space
+!     Input:    The number of generalized elements `nglen',
+!               tensors `nnode', equations `neq', space
 !               dimensions `ndim', and vertices of the
 !               element `nobj'; a parameter `igather' that
 !               determines which kind of gather operation is
@@ -23,10 +23,10 @@ SUBROUTINE gather_o (nel, nval, neq, ndim, nobj, igather, ielob, z, zobj)
 !
 !     Local:    ---
 !
-!     Notes:    The tensors zobj(1:nel, 1:neq, 1:ndim, 1:nobj) and
-!               z(1:nval, 1:neq, 1:ndim) are stored locally as
-!               zobj(1:nel, 1:neq*ndim, 1:nobj) and
-!               z(1:nval, 1:neq*ndim).
+!     Notes:    The tensors zobj(1:nglen, 1:neq, 1:ndim, 1:nobj) and
+!               z(1:nnode, 1:neq, 1:ndim) are stored locally as
+!               zobj(1:nglen, 1:neq*ndim, 1:nobj) and
+!               z(1:nnode, 1:neq*ndim).
 !
 !     Authors:  M. Rudgyard
 !
@@ -42,10 +42,10 @@ SUBROUTINE gather_o (nel, nval, neq, ndim, nobj, igather, ielob, z, zobj)
   IMPLICIT NONE
 
 ! IN/OUT
-  INTEGER :: nel, nval, neq, ndim, nobj, igather
-  INTEGER :: ielob(1:nobj, 1:nel)
-  REAL(pr) :: z(1:neq*ndim, 1:nval)
-  REAL(pr) :: zobj(1:neq*ndim, 1:nobj, 1:nel)
+  INTEGER :: nglen, nnode, neq, ndim, nobj, igather
+  INTEGER :: ielob(1:nobj, 1:nglen)
+  REAL(pr) :: z(1:neq*ndim, 1:nnode)
+  REAL(pr) :: zobj(1:neq*ndim, 1:nobj, 1:nglen)
 
 ! LOCAL
   INTEGER :: n, no, k, nproduct
@@ -53,7 +53,7 @@ SUBROUTINE gather_o (nel, nval, neq, ndim, nobj, igather, ielob, z, zobj)
   nproduct = neq * ndim
 
   !$ACC PARALLEL LOOP COLLAPSE(3) PRESENT (z, zobj, ielob) NUM_WORKERS(nw_gath) VECTOR_LENGTH(vl_gath)
-  DO n=1, nel
+  DO n=1, nglen
     DO no=1, nobj
       DO k=1, nproduct
         zobj(k, no, n) = z(k, ielob(no, n))

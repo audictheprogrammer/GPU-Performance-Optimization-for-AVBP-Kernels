@@ -30,7 +30,7 @@ PROGRAM test
   INTEGER :: dims2D(2)
   REAL(pr), ALLOCATABLE :: tmp1(:,:,:)
   REAL(pr), ALLOCATABLE :: tmp2(:,:,:)
-  LOGICAL, PARAMETER :: SAVE_GRADIENT_RESULTS = .FALSE.
+  LOGICAL, PARAMETER :: SAVE_GRADIENT_RESULTS = .TRUE.
   ! For cell-coloring variables.
   INTEGER(KIND=4), ALLOCATABLE :: cell_neighbors(:), cell_color(:), colored_cells(:), cell_neighbors_offset(:), colored_cells_offset(:)
   INTEGER, ALLOCATABLE :: dims_read(:)
@@ -245,7 +245,7 @@ PROGRAM test
     grid%data_n%grad_temperature = 0
     !$ACC UPDATE DEVICE(grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
 
-    nb_color = 3
+    ! nb_color = 3
 
     WRITE(*, *) "-> NGRAD 1"
     t1 = MPI_WTIME()
@@ -485,7 +485,7 @@ PROGRAM test
 
   WRITE(*, *) ">>> Saving benchmark color, ngrad."
   CALL save_benchmark_color_groupped_by_routine("routine_ngrad1", t_gather1 + t_grad1 + t_scale1 + t_scatter1)
-  CALL save_benchmark_color_groupped_by_routine("routine_ngrad2", t_gather1 + t_grad1 + t_scale1 + t_scatter1)
+  CALL save_benchmark_color_groupped_by_routine("routine_ngrad2", t_gather2 + t_grad2 + t_scale2 + t_scatter2)
   CALL save_benchmark_color_groupped_by_routine("routine_ngrad3", t_gather3 + t_grad3 + t_scale3 + t_scatter3)
   CALL save_benchmark_color_groupped_by_routine("routine_ngrad4", t_gather4 + t_grad4 + t_scale4 + t_scatter4)
 

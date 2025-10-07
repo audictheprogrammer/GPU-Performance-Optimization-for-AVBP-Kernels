@@ -49,17 +49,14 @@ SUBROUTINE gather_o (nel, nval, neq, ndim, nobj, igather, ielob, z, zobj)
 
   ! LOCAL
   INTEGER :: n, no, k, nproduct
-  INTEGER :: ipoint
 
   nproduct = neq * ndim
 
-  !$ACC PARALLEL LOOP COLLAPSE(2) PRESENT (z, zobj, ielob) PRIVATE(ipoint) NUM_WORKERS(nw_gath) VECTOR_LENGTH(vl_gath)
+  !$ACC PARALLEL LOOP COLLAPSE(3) PRESENT (z, zobj, ielob) NUM_WORKERS(nw_gath) VECTOR_LENGTH(vl_gath)
   DO n=1, nel
     DO no=1, nobj
-      ipoint = ielob(no, n)
-      !$ACC LOOP SEQ
       DO k=1, nproduct
-        zobj(k, no, n) = z(k, ipoint)
+        zobj(k, no, n) = z(k, ielob(no, n))
       END DO
     END DO
   END DO

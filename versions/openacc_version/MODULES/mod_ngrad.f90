@@ -95,11 +95,20 @@ MODULE mod_ngrad
     tscal = tscal + (t2-t1)
     t_scale(color) = t_scale(color) + (t2-t1)
 
+    WRITE (*, *) "SCATTER"
     t1 = MPI_WTIME
     CALL scatter (nglen, grid%nnode, n_eq, grid%ndim, nvert, 1, ielno, grad_array_c, grad_array)
     t2 = MPI_WTIME
     tscat = tscat + (t2-t1)
     t_scatter(color) = t_scatter(color) + (t2-t1)
+
+    ! ---- Memory Bandwidth ----
+    WRITE(*,*) "SIZE neq", n_eq
+    WRITE(*,*) "SIZE nglen", nglen
+    WRITE(*,*) "SIZE SCATTER", n_eq * nvert * nglen * grid%ndim
+    WRITE(*,*) "Iter-based BW (GB/s):", ((n_eq * nvert * nglen * grid%ndim) * 3.5) / 1.0d9 / (t2-t1) * 8, "GB/s"
+    WRITE(*,*) "Size-based BW (GB/s):", ((n_eq * grid%ndim * grid%nnode) * 2 + (1 * grid%ndim * nglen) + (nvert * nglen) / 2) / 1.0d9 / (t2-t1) * 8, "GB/s"
+
 
   END SUBROUTINE ngrad
 

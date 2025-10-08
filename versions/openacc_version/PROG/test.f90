@@ -21,7 +21,7 @@ PROGRAM test
   DOUBLE PRECISION :: t_grad1(1:48), t_grad2(1:48), t_grad3(1:48), t_grad4(1:48)
   DOUBLE PRECISION :: t_scale1(1:48), t_scale2(1:48), t_scale3(1:48), t_scale4(1:48)
   DOUBLE PRECISION :: t_scatter1(1:48), t_scatter2(1:48), t_scatter3(1:48), t_scatter4(1:48)
-  INTEGER, PARAMETER :: NB_WARMUP_ITER = 5, ITER_MAX = 25
+  INTEGER, PARAMETER :: NB_WARMUP_ITER = 5, ITER_MAX = 2
   CHARACTER (len = 32) :: arg
   INTEGER :: nb_test, uniti, nb_iter, i, debug_mode = 0
   CHARACTER (len = 256) :: type_test
@@ -30,7 +30,7 @@ PROGRAM test
   INTEGER :: dims2D(2)
   REAL(pr), ALLOCATABLE :: tmp1(:,:,:)
   REAL(pr), ALLOCATABLE :: tmp2(:,:,:)
-  LOGICAL, PARAMETER :: SAVE_GRADIENT_RESULTS = .TRUE.
+  LOGICAL, PARAMETER :: SAVE_GRADIENT_RESULTS = .FALSE.
   ! For cell-coloring variables.
   INTEGER(KIND=4), ALLOCATABLE :: cell_neighbors(:), cell_color(:), colored_cells(:), cell_neighbors_offset(:), colored_cells_offset(:)
   INTEGER, ALLOCATABLE :: dims_read(:)
@@ -245,7 +245,7 @@ PROGRAM test
     grid%data_n%grad_temperature = 0
     !$ACC UPDATE DEVICE(grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
 
-    ! nb_color = 3
+    nb_color = 1
 
     WRITE(*, *) "-> NGRAD 1"
     t1 = MPI_WTIME()

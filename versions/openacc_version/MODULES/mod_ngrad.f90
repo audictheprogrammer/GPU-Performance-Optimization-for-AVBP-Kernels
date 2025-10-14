@@ -72,27 +72,40 @@ MODULE mod_ngrad
     REAL(pr) :: scale1
     REAL(pr), DIMENSION(1:nglen) :: volc
 
-!   Gather the array from the nodes to the cells
     t1 = MPI_WTIME
     CALL gather_o (nglen, grid%nnode, neq, 1, nvert, 0, ielno, array, array_c_nv, gather_timer)
     t2 = MPI_WTIME
     tgath = tgath + t2 - t1
+    WRITE(*,*) "GATHER"
+    WRITE(*,*) "Iter-based BW (GB/s):", ((neq * nvert * nglen) * 2.5) / 1.0d9 / (t2-t1) * 8, "GB/s"
+    WRITE(*,*) "Size-based BW (GB/s):", ((neq * 1 * nvert * nglen) + (neq * 1 * grid%nnode) + (nvert * nglen) / 2) / 1.0d9 / (t2-t1) * 8, "GB/s"
 
     t1 = MPI_WTIME
     CALL grad (grid, nglen, neq, nvert, 0, array_c_nv, snc, volc, grad_array_c, grad_timer)
     t2 = MPI_WTIME
     tgrad = tgrad + t2 - t1
-    
-!   Scatter cell gradients back to the nodes
+    WRITE(*,*) "GRAD"
+    WRITE(*,*) "Iter-based BW (GB/s):", ((neq * nvert * nglen) * 4 + (neq * nglen) * 3) / 1.0d9 / (t2-t1) * 8, "GB/s"
+    WRITE(*,*) "Size-based BW (GB/s):", ((neq * nvert * nglen) + (grid%ndim * nvert * nglen) + (neq * grid%ndim * nglen)) / 1.0d9 / (t2-t1) * 8, "GB/s"
+
     scale1 = one / nvert
     t1 = MPI_WTIME
     CALL scale (0, nglen*neq*grid%ndim, grad_array_c, scale1, scale_timer)
     t2 = MPI_WTIME
     tscal = tscal + t2 - t1
+    WRITE(*,*) "SCALE"
+    WRITE(*,*) "Iter-based BW (GB/s):", ((neq * nglen * grid%ndim) * 2) / 1.0d9 / (t2-t1) * 8, "GB/s"
+    WRITE(*,*) "Size-based BW (GB/s):", ((neq * nglen * grid%ndim) * 2) / 1.0d9 / (t2-t1) * 8, "GB/s"
+
     t1 = MPI_WTIME
     CALL scatter (nglen, grid%nnode, neq, grid%ndim, nvert, 1, ielno, grad_array_c, grad_array, scatter_timer)
     t2 = MPI_WTIME
     tscat = tscat + t2 - t1
+    WRITE(*,*) "SCATTER"
+    WRITE(*,*) "Iter-based BW (GB/s):", ((neq * nvert * nglen * grid%ndim) * 3.5) / 1.0d9 / (t2-t1) * 8, "GB/s"
+    WRITE(*,*) "Size-based BW (GB/s):", ((neq * grid%ndim * grid%nnode) * 2 + (1 * grid%ndim * nglen) + (nvert * nglen) / 2) / 1.0d9 / (t2-t1) * 8, "GB/s"
+
+
 
   END SUBROUTINE ngrad
 

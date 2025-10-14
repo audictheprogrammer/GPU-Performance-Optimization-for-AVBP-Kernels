@@ -52,13 +52,12 @@ SUBROUTINE scatter (nglen, nnode, neq, ndim, nvert, iscatter, ielob, zel, z, tim
 
 ! LOCAL
   INTEGER :: n, k, no, nproduct
-  INTEGER :: ipoint
   DOUBLE PRECISION :: t1, t2
 
   nproduct = neq * ndim
 
   t1 = MPI_WTIME
-  !$ACC PARALLEL LOOP COLLAPSE(3) PRESENT (z, zel, ielob) PRIVATE(ipoint)
+  !$ACC PARALLEL LOOP COLLAPSE(3) PRESENT (z, zel, ielob)
   DO n=1, nglen
     DO no=1, nvert
       DO k=1, nproduct

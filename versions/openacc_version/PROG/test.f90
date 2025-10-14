@@ -119,6 +119,7 @@ PROGRAM test
       WRITE (*, *) "NGRAD 1"
       t1 = MPI_WTIME
       CALL nvtxStartRange("Computation of ngrad")
+      grid%ngroup = 1
       DO kgroup=1, grid%ngroup
         nvert = grid%nvert_max
         ng1   = grid%ngbegin(1, kgroup)
@@ -198,7 +199,7 @@ PROGRAM test
       t4 = t4 + t4prec - t3prec
 
       size_gather3  = (1 * 1 * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (1 * 1 * grid%nnode) + (nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) / 2
-      size_grad3    = (1 * grid%nvert_max * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (grid%ndim * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (1 * grid%ndim * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)))
+      size_grad3    = (1 * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (grid%ndim * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (1 * grid%ndim * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)))
       size_scale3   = (1 * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)) * grid%ndim) * 2
       size_scatter3 = (1 * grid%ndim * grid%nnode) * 2 + (1 * grid%ndim * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) / 2
 
@@ -247,7 +248,7 @@ PROGRAM test
       END IF
 
       size_gather4  = (1 * 1 * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (1 * 1 * grid%nnode) + (nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) / 2
-      size_grad4    = (1 * grid%nvert_max * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (grid%ndim * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (1 * grid%ndim * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)))
+      size_grad4    = (1 * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (grid%ndim * nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (1 * grid%ndim * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)))
       size_scale4   = (1 * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3)) * grid%ndim) * 2
       size_scatter4 = (1 * grid%ndim * grid%nnode) * 2 + (1 * grid%ndim * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) + (nvert * (grid%nglength(1) + grid%nglength(2) + grid%nglength(3))) / 2
 
@@ -293,6 +294,11 @@ PROGRAM test
         PRINT '(A,F10.3)', "  scatter : ", iter_scatter4 / 1.0d9 / scatter_timer * 8
         PRINT *, "========================================================"
         PRINT *, ""
+
+
+        PRINT *, "  iter scatter4 : ", iter_grad4
+        PRINT *, "  size scatter4 : ", size_grad4
+
       END IF
 
       IF (DEBUG_MODE > 0) THEN

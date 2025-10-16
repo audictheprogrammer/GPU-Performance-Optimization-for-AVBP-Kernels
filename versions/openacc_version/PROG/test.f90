@@ -21,7 +21,7 @@ PROGRAM test
   DOUBLE PRECISION :: t_grad1(1:48), t_grad2(1:48), t_grad3(1:48), t_grad4(1:48)
   DOUBLE PRECISION :: t_scale1(1:48), t_scale2(1:48), t_scale3(1:48), t_scale4(1:48)
   DOUBLE PRECISION :: t_scatter1(1:48), t_scatter2(1:48), t_scatter3(1:48), t_scatter4(1:48)
-  INTEGER, PARAMETER :: NB_WARMUP_ITER = 5, ITER_MAX = 2
+  INTEGER, PARAMETER :: NB_WARMUP_ITER = 5, ITER_MAX = 25
   CHARACTER (len = 32) :: arg
   INTEGER :: nb_test, uniti, nb_iter, i, debug_mode = 0
   CHARACTER (len = 256) :: type_test
@@ -38,6 +38,8 @@ PROGRAM test
   LOGICAL, PARAMETER :: COMPUTE_CELLCELLS = .FALSE.
   LOGICAL, PARAMETER :: COMPUTE_COLORING = .FALSE.
   REAL :: mean
+  ! Benchmark first three colors mode.
+  LOGICAL, PARAMETER :: BENCHMARK_FIRST_3_COLORS = .TRUE.
 
   WRITE(*, *) "========== Program started =========="
   ! User input.
@@ -193,6 +195,11 @@ PROGRAM test
     grid%nglength(k) = colored_cells_offset(k+1) - colored_cells_offset(k)
   END DO
 
+
+  IF (BENCHMARK_FIRST_3_COLORS == .TRUE.) THEN
+    nb_color = 3
+  END IF
+
   DEALLOCATE(cell_neighbors, cell_neighbors_offset)
   DEALLOCATE(cell_color, colored_cells, colored_cells_offset)
 
@@ -244,8 +251,6 @@ PROGRAM test
     grid%data_n%grad_pressure = 0
     grid%data_n%grad_temperature = 0
     !$ACC UPDATE DEVICE(grid%data_n%grad_w, grid%data_n%grad_w_spec, grid%data_n%grad_pressure, grid%data_n%grad_temperature)
-
-    nb_color = 1
 
     WRITE(*, *) "-> NGRAD 1"
     t1 = MPI_WTIME()
@@ -444,50 +449,52 @@ PROGRAM test
                                                       (t_gather3+t_grad3+t_scale3+t_scatter3), &
                                                       (t_gather4+t_grad4+t_scale4+t_scatter4))
 
-  WRITE(*, *) ">>> Saving benchmark color, groupped by routine and color."
+  IF (BENCHMARK_FIRST_3_COLORS == .FALSE.) THEN
+    WRITE(*, *) ">>> Saving benchmark color, groupped by routine and color."
 
-  CALL save_benchmark_color_groupped_by_routine_color("gather_color_1", 1, t_gather1, t_gather2, t_gather3, t_gather4)
-  CALL save_benchmark_color_groupped_by_routine_color("grad_color_1", 1, t_grad1, t_grad2, t_grad3, t_grad4)
-  CALL save_benchmark_color_groupped_by_routine_color("scale_color_1", 1, t_scale1, t_scale2, t_scale3, t_scale4)
-  CALL save_benchmark_color_groupped_by_routine_color("scatter_color_1", 1, t_scatter1, t_scatter2, t_scatter3, t_scatter4)
+    CALL save_benchmark_color_groupped_by_routine_color("gather_color_1", 1, t_gather1, t_gather2, t_gather3, t_gather4)
+    CALL save_benchmark_color_groupped_by_routine_color("grad_color_1", 1, t_grad1, t_grad2, t_grad3, t_grad4)
+    CALL save_benchmark_color_groupped_by_routine_color("scale_color_1", 1, t_scale1, t_scale2, t_scale3, t_scale4)
+    CALL save_benchmark_color_groupped_by_routine_color("scatter_color_1", 1, t_scatter1, t_scatter2, t_scatter3, t_scatter4)
 
-  CALL save_benchmark_color_groupped_by_routine_color("gather_color_2", 2, t_gather1, t_gather2, t_gather3, t_gather4)
-  CALL save_benchmark_color_groupped_by_routine_color("grad_color_2", 2, t_grad1, t_grad2, t_grad3, t_grad4)
-  CALL save_benchmark_color_groupped_by_routine_color("scale_color_2", 2, t_scale1, t_scale2, t_scale3, t_scale4)
-  CALL save_benchmark_color_groupped_by_routine_color("scatter_color_2", 2, t_scatter1, t_scatter2, t_scatter3, t_scatter4)
+    CALL save_benchmark_color_groupped_by_routine_color("gather_color_2", 2, t_gather1, t_gather2, t_gather3, t_gather4)
+    CALL save_benchmark_color_groupped_by_routine_color("grad_color_2", 2, t_grad1, t_grad2, t_grad3, t_grad4)
+    CALL save_benchmark_color_groupped_by_routine_color("scale_color_2", 2, t_scale1, t_scale2, t_scale3, t_scale4)
+    CALL save_benchmark_color_groupped_by_routine_color("scatter_color_2", 2, t_scatter1, t_scatter2, t_scatter3, t_scatter4)
 
-  CALL save_benchmark_color_groupped_by_routine_color("gather_color_3", 3, t_gather1, t_gather2, t_gather3, t_gather4)
-  CALL save_benchmark_color_groupped_by_routine_color("grad_color_3", 3, t_grad1, t_grad2, t_grad3, t_grad4)
-  CALL save_benchmark_color_groupped_by_routine_color("scale_color_3", 3, t_scale1, t_scale2, t_scale3, t_scale4)
-  CALL save_benchmark_color_groupped_by_routine_color("scatter_color_3", 3, t_scatter1, t_scatter2, t_scatter3, t_scatter4)
+    CALL save_benchmark_color_groupped_by_routine_color("gather_color_3", 3, t_gather1, t_gather2, t_gather3, t_gather4)
+    CALL save_benchmark_color_groupped_by_routine_color("grad_color_3", 3, t_grad1, t_grad2, t_grad3, t_grad4)
+    CALL save_benchmark_color_groupped_by_routine_color("scale_color_3", 3, t_scale1, t_scale2, t_scale3, t_scale4)
+    CALL save_benchmark_color_groupped_by_routine_color("scatter_color_3", 3, t_scatter1, t_scatter2, t_scatter3, t_scatter4)
 
-  WRITE(*, *) ">>> Saving benchmark color, groupped by routine."
+    WRITE(*, *) ">>> Saving benchmark color, groupped by routine."
 
-  CALL save_benchmark_color_groupped_by_routine("routine_gather_ngrad1", t_gather1)
-  CALL save_benchmark_color_groupped_by_routine("routine_gather_ngrad2", t_gather2)
-  CALL save_benchmark_color_groupped_by_routine("routine_gather_ngrad3", t_gather3)
-  CALL save_benchmark_color_groupped_by_routine("routine_gather_ngrad4", t_gather4)
+    CALL save_benchmark_color_groupped_by_routine("routine_gather_ngrad1", t_gather1)
+    CALL save_benchmark_color_groupped_by_routine("routine_gather_ngrad2", t_gather2)
+    CALL save_benchmark_color_groupped_by_routine("routine_gather_ngrad3", t_gather3)
+    CALL save_benchmark_color_groupped_by_routine("routine_gather_ngrad4", t_gather4)
 
-  CALL save_benchmark_color_groupped_by_routine("routine_grad_ngrad1", t_grad1)
-  CALL save_benchmark_color_groupped_by_routine("routine_grad_ngrad2", t_grad2)
-  CALL save_benchmark_color_groupped_by_routine("routine_grad_ngrad3", t_grad3)
-  CALL save_benchmark_color_groupped_by_routine("routine_grad_ngrad4", t_grad4)
+    CALL save_benchmark_color_groupped_by_routine("routine_grad_ngrad1", t_grad1)
+    CALL save_benchmark_color_groupped_by_routine("routine_grad_ngrad2", t_grad2)
+    CALL save_benchmark_color_groupped_by_routine("routine_grad_ngrad3", t_grad3)
+    CALL save_benchmark_color_groupped_by_routine("routine_grad_ngrad4", t_grad4)
 
-  CALL save_benchmark_color_groupped_by_routine("routine_scale_ngrad1", t_scale1)
-  CALL save_benchmark_color_groupped_by_routine("routine_scale_ngrad2", t_scale2)
-  CALL save_benchmark_color_groupped_by_routine("routine_scale_ngrad3", t_scale3)
-  CALL save_benchmark_color_groupped_by_routine("routine_scale_ngrad4", t_scale4)
+    CALL save_benchmark_color_groupped_by_routine("routine_scale_ngrad1", t_scale1)
+    CALL save_benchmark_color_groupped_by_routine("routine_scale_ngrad2", t_scale2)
+    CALL save_benchmark_color_groupped_by_routine("routine_scale_ngrad3", t_scale3)
+    CALL save_benchmark_color_groupped_by_routine("routine_scale_ngrad4", t_scale4)
 
-  CALL save_benchmark_color_groupped_by_routine("routine_scatter_ngrad1", t_scatter1)
-  CALL save_benchmark_color_groupped_by_routine("routine_scatter_ngrad2", t_scatter2)
-  CALL save_benchmark_color_groupped_by_routine("routine_scatter_ngrad3", t_scatter3)
-  CALL save_benchmark_color_groupped_by_routine("routine_scatter_ngrad4", t_scatter4)
+    CALL save_benchmark_color_groupped_by_routine("routine_scatter_ngrad1", t_scatter1)
+    CALL save_benchmark_color_groupped_by_routine("routine_scatter_ngrad2", t_scatter2)
+    CALL save_benchmark_color_groupped_by_routine("routine_scatter_ngrad3", t_scatter3)
+    CALL save_benchmark_color_groupped_by_routine("routine_scatter_ngrad4", t_scatter4)
 
-  WRITE(*, *) ">>> Saving benchmark color, ngrad."
-  CALL save_benchmark_color_groupped_by_routine("routine_ngrad1", t_gather1 + t_grad1 + t_scale1 + t_scatter1)
-  CALL save_benchmark_color_groupped_by_routine("routine_ngrad2", t_gather2 + t_grad2 + t_scale2 + t_scatter2)
-  CALL save_benchmark_color_groupped_by_routine("routine_ngrad3", t_gather3 + t_grad3 + t_scale3 + t_scatter3)
-  CALL save_benchmark_color_groupped_by_routine("routine_ngrad4", t_gather4 + t_grad4 + t_scale4 + t_scatter4)
+    WRITE(*, *) ">>> Saving benchmark color, ngrad."
+    CALL save_benchmark_color_groupped_by_routine("routine_ngrad1", t_gather1 + t_grad1 + t_scale1 + t_scatter1)
+    CALL save_benchmark_color_groupped_by_routine("routine_ngrad2", t_gather2 + t_grad2 + t_scale2 + t_scatter2)
+    CALL save_benchmark_color_groupped_by_routine("routine_ngrad3", t_gather3 + t_grad3 + t_scale3 + t_scatter3)
+    CALL save_benchmark_color_groupped_by_routine("routine_ngrad4", t_gather4 + t_grad4 + t_scale4 + t_scatter4)
+  END IF
 
   CALL finalisation (grid)
 
